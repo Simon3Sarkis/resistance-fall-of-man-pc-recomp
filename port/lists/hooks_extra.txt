@@ -1,0 +1,18 @@
+; My Game, the menus' program in the version that came with the map packs (game.txt, [extra]): lists/hooks_menu.txt with every place carried over by the kit's tools/carry.py (28 December 2026). What is changed there is changed here too.
+58A238 ; luaL_loadbuffer: the menus' scripts come through it: src/menu_pages.cpp
+; The same functions of the engine as in hooks_campaign.txt (work/resistance1/facts/transpose.py): multiplayer runs in this program
+208FC4 ; counts a timer down: timer()
+30E760 ; writes the newest entry into the history of a player's controller: pads_history()
+2E3A30 ; how much the controller was shaken: shaken()
+CA9B8 ; starts the jobs that hide triangles: cull()
+5666A8 ; empties a queue of the SPUs' job manager: empty_queue()
+54ECB0 ; the next bit that is set, of 192: next_bit()
+62555C ; the same for the films of the menu: film_rest()
+C9370 ; makes a lens from an angle and a shape: src/wide.cpp, wide_lens() [B674C]
+1BD7C ; sets the angle of the weapon: wide_weapon_angle() [19E38]
+E6D98 ; the same in the menu: speakers() [D37B0]
+17F078 ; an animation has started over: marks_free() [16A990]
+55D1F0 ; an effect of the game begins to play: src/sounds_felt.cpp [5210AC]
+55D26C ; it is let go [521128]
+55D2D8 ; it stops [521194]
+2AC520 ; the text of a number: src/pack_maps.cpp

@@ -1,0 +1,213 @@
+; My Game, program campaign: changes of the program, ADDRESS OLD NEW GROUP.
+; Raw SPUs of the collision: loads and stores that reach a register of theirs, not memory. Made with: python KIT/tools/scan/raw_spu.py PROGRAM.elf
+5BF58 93890000 device ALWAYS ; store to 4400C, mailbox to the SPU
+D7690 90090000 device ALWAYS ; store to 44034, address of the next instruction
+D76AC 900B0000 device ALWAYS ; store to 4401C, run control
+D76F4 90090000 device ALWAYS ; store to 4401C, run control
+D7894 90A30000 device ALWAYS ; store to 43004, copy: local address
+D7898 93AC0000 device ALWAYS ; store to 43008, copy: main address, high half
+D789C 908A0000 device ALWAYS ; store to 4300C, copy: main address
+D78A0 91280000 device ALWAYS ; store to 43010, copy: size and tag
+D78A4 90C70000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+D78A8 80070000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+D78BC 933B0000 device ALWAYS ; store to 4321C, tags asked for
+D78DC 80090000 device ALWAYS ; load from 4322C, tags that are done
+; The picture counter (10330BD0) of the game at another rate than 30. #r: whole 1/30 s instead of pictures. turn: the question "is it my turn in this picture?" is answered with yes only once for each 1/30 s.
+; Left as they are: the places that do something once per picture (11B63C, 120428, 150000, 1574F0, 2032B0, 2DFA00, 35D484), collision jobs of the last two pictures (121A28, 130DBC, 131170, 1318D8), the first pictures of a level (25F73C, 2BE644, 2E8A7C) and the random numbers (42744).
+1EA864 60000000 instead FPS ; the clock has just measured the last picture: the runtime reads its time
+26A48 80090090 #r0 FPS ; every 32nd picture
+26A54 2F800000 turn FPS
+2014B8 800B0090 #r0 FPS ; every 16th, every 64th
+2014C0 7F895800 turn FPS
+2014CC 7F805800 turn FPS
+2032BC 7F805000 #r6 FPS ; AI: its own interval, choosing a target. Not at the load (2032B0): what is copied from it before marks a new picture
+203550 7F895800 turn FPS
+20E4E8 812B0090 #r9 FPS ; an end in pictures
+20F2C0 812B0090 #r9 FPS ; the same end
+20F374 812B0090 #r9 FPS ; its beginning: now + 60 a second
+210B78 812B0090 #r9 FPS ; older than 30 pictures?
+21F658 800B0090 #r0 FPS ; path: every 8th
+21F660 7F804800 turn FPS
+220A7C 800B0090 #r0 FPS ; path: every 4th
+220A84 7F890000 turn FPS
+25C278 80090090 #r0 FPS ; every 4th
+25C284 2F800000 turn FPS
+25C518 80090090 #r0 FPS ; every 4th
+25C524 2F800000 turn FPS
+2DF0A0 80080090 #r0 FPS ; one of four feet a picture
+2DF108 7F93E040 turn FPS
+2DF894 80E90090 #r7 FPS ; changes every 4th
+3650A8 80090090 #r0 FPS ; every 512th
+3650B4 2F800000 turn FPS
+378B00 81690090 #r11 FPS ; every 60th
+378B1C 7F8B5000 turn FPS
+37A0B0 81690090 #r11 FPS ; every 60th
+37A0CC 7F8B5000 turn FPS
+37D314 812B0090 #r9 FPS ; every 100th
+37D324 7F890000 turn FPS
+3A29F4 812B0090 #r9 FPS ; AI: its own interval
+3A2A04 7F895000 turn FPS
+463DD0 80090090 #r0 FPS ; bits 0 and 2
+463DE0 2F800000 turn FPS
+4664AC 80090090 #r0 FPS ; bits 0 and 2
+4664BC 2F890000 turn FPS
+466614 80090090 #r0 FPS ; bits 0 and 2
+466624 2F890000 turn FPS
+46750C 80090090 #r0 FPS ; bits 0 and 2
+46751C 2F890000 turn FPS
+4759B0 81690090 #r11 FPS ; every 60th
+4759CC 7F8B5000 turn FPS
+484990 80090090 #r0 FPS ; every 512th
+48499C 2F800000 turn FPS
+48BA4C 801D0090 #r0 FPS ; every 4th
+48BA5C 2F800000 turn FPS
+48BA68 801D0090 #r0 FPS ; every 4th, one later
+48BA78 2F800001 turn FPS
+48C584 800B0090 #r0 FPS ; every 16th
+48C594 2F800000 turn FPS
+4A29F4 812A0090 #r9 FPS ; AI: its own interval
+4A2A08 7F895000 turn FPS
+4A2AD4 80090090 #r0 FPS ; every 32nd
+4A2ADC 2F800000 turn FPS
+4A96FC 812A0090 #r9 FPS ; every 8th
+4A970C 7F804800 turn FPS
+4AF454 81280090 #r9 FPS ; AI: its own interval
+4AF46C 7F894000 turn FPS
+4AF8A8 81280090 #r9 FPS ; AI: its own interval
+4AF8C0 7F894000 turn FPS
+4B1CC4 81280090 #r9 FPS ; AI: its own interval
+4B1CDC 7F894000 turn FPS
+4B2148 81280090 #r9 FPS ; AI: its own interval
+4B2160 7F894000 turn FPS
+4B251C 81280090 #r9 FPS ; AI: its own interval
+4B2534 7F894000 turn FPS
+4B330C 812A0090 #r9 FPS ; AI: its own interval
+4B3320 7F893800 turn FPS
+4B735C 812B0090 #r9 FPS ; AI: its own interval
+4B736C 7F895000 turn FPS
+4D1F80 81280090 #r9 FPS ; AI: its own interval
+4D1F98 7F894000 turn FPS
+4E549C 81280090 #r9 FPS ; AI: its own interval
+4E54B4 7F894000 turn FPS
+4E6078 816A0090 #r11 FPS ; every 10th
+4E6094 7F8B0000 turn FPS
+4E69E0 812B0090 #r9 FPS ; AI: its own interval
+4E69F0 7F895000 turn FPS
+4E9BB8 812B0090 #r9 FPS ; AI: its own interval
+4E9BC8 7F895000 turn FPS
+4EC4C0 812A0090 #r9 FPS ; AI: its own interval
+4EC4D8 7F895000 turn FPS
+4EC750 812A0090 #r9 FPS ; AI: its own interval
+4EC768 7F895000 turn FPS
+4EC8B4 812A0090 #r9 FPS ; AI: its own interval
+4EC8CC 7F895000 turn FPS
+4ECB90 812B0090 #r9 FPS ; AI: its own interval
+4ECBA0 7F895000 turn FPS
+4EF418 812A0090 #r9 FPS ; AI: its own interval
+4EF42C 7F893800 turn FPS
+2047CC 2F800000 turn FPS ; one chance in four, in every picture, to look again whether the target can be hit
+; Shares per picture: a value that goes a part of the way with every picture, or is multiplied, goes the same way in the same time now.
+2ABBAC C03E85B0 ~f1 FPS ; stairs: the eye follows the feet, a third of all that is more than 20 cm. At 240 pictures it jumped up every step (the tester, 26 December)
+2ABDFC EFDE0372 *f30 FPS ; stairs: up and down at most by the way to the ground in one picture; at 240 eight times as fast, and the player hopped over every step
+2FB460 C17E8048 ~f11 FPS ; flight towards its target: a fifth of the way
+2FBBCC C1BE8020 *f13 FPS ; turns by 5 degrees
+30B4F0 C19E80BC ~f12 FPS ; stands up again: half of the way
+3108B0 C19E8018 ~f12 FPS ; the same
+3496B4 C1BE8048 ^f13 FPS ; leans back: times 0.9
+35C8B8 C19E8054 ~f12 FPS ; slower time, in: a tenth of the way
+35C918 C19E8054 ~f12 FPS ; slower time, out: a tenth of the way
+3698CC C1BE80F0 ^f13 FPS ; turret, sideways: times 0.99
+369948 C1BE80F0 ^f13 FPS ; turret, up: times 0.99
+36AB6C C1BE80F0 ^f13 FPS ; turret, sideways: times 0.99
+36ABE8 C1BE80F0 ^f13 FPS ; turret, up: times 0.99
+380A58 C11E80F8 ^f8 FPS ; ropes: times 0.998
+381B04 C1BE80F8 ^f13 FPS ; rope: times 0.998
+40ADE4 C19E8048 ~f12 FPS ; stands up again: half of the way
+40BF94 C17E807C ~f11 FPS ; follows the player: nine tenths of the way
+414738 C15E8030 ^f10 FPS ; times 0.998
+419CA8 C1BE8018 ~f13 FPS ; a tenth of the way
+41BA50 C01E8018 ~f0 FPS ; a tenth of the way
+46AF70 C01E8014 ~f0 FPS ; half of the way
+3F1DCC ED896B3A ~f12 FPS ; its share itself is calculated: nine tenths of a distance and a tenth
+; The mouse: the game's own function for the player's view (2A4D14) has just added the stick's part to the angles (+864 up and down, +868 sideways) and is about to keep them within their limits. src/game.cpp, view()
+2A4E08 801F03D8 first ALWAYS ; f29: how much slower the view turns while the player looks through a sight
+2A50B8 C3DF03F4 first ALWAYS ; r31: the player
+2A4F30 88090074 instead ALWAYS ; r0: is the aim assist on? For the view: with it a target pulls the view while the player walks
+2AB1FC 88090074 instead ALWAYS ; r0: is the aim assist on? For the steps of the player (src/game.cpp)
+44D2C8 EC3E082A first ALWAYS ; the tank: f30 is what its turret turns in this picture (by the stick); the view follows the turret
+; Found by the second reader (24 December): the turning formula that is upside down, chances, shares and fixed steps per picture.
+1F4500 F821FF81 first FPS ; share = c^(1/(60*dt)): right only at 30. game.cpp: c.f[2] /= code_state().part
+406230 60000000 ^f1 FPS ; homing: keeps this much of its direction
+407854 60000000 ^f1 FPS ; the same
+408910 60000000 ^f1 FPS ; the same
+411DA8 60000000 ^f1 FPS ; the same
+419288 60000000 ^f1 FPS ; the same
+2A88E8 60000000 ~f1 FPS ; the view goes to the target
+2A8A4C 60000000 ~f1 FPS ; the same
+2A8E1C 60000000 ~f1 FPS ; the same
+2F7F78 60000000 ~f1 FPS ; shot goes to its calculated place
+2F8080 60000000 ~f1 FPS ; the same
+2FA79C 60000000 ~f1 FPS ; the same
+329278 60000000 ~f1 FPS ; a chain whose parts follow its beginning (found on 26 December, with multiplayer: the only caller of 1F4500 without a line)
+313904 60000000 ~f1 FPS ; steers to the target
+31BF94 60000000 ~f1 FPS ; shot goes to its calculated place
+31C154 60000000 ~f1 FPS ; the same
+419520 60000000 ~f1 FPS ; the same
+419720 60000000 ~f1 FPS ; the same
+4A4720 EC0C0024 ~f0 FPS ; AI: a chance per picture
+4B26FC EC0C0024 ~f0 FPS ; the same
+4E1AB8 EC0C0024 ~f0 FPS ; the same
+4A04DC 7F8B0000 turn FPS ; AI: one chance in 10 per picture
+4A0BF8 7F8B0000 turn FPS ; the same
+4A30DC 7F8B0000 turn FPS ; the same, fixed test number
+4A3154 7F8B0000 turn FPS ; the same, real random number
+4DF284 7F8B0000 turn FPS ; the same, fixed test number
+4DF2E8 7F8B0000 turn FPS ; the same, real random number
+2AC288 2F800000 turn FPS ; the player: one chance in 8 per picture, fixed test number
+2AC4F0 2F800000 turn FPS ; the same, real random number
+263B44 EC006024 ^f0 FPS ; chance to stay
+263F80 EC006824 ~f0 FPS ; chance to act
+4A03BC 7F890000 turn FPS ; one chance in 150
+11D0F0 C1AA0000 ^f13 FPS ; loose objects: speed times 0.998
+11D11C C18A0000 ^f12 FPS ; loose objects: spin times 0.998
+40CC7C 392B0020 ~f11 FPS ; turns to its target: a tenth of the way, or 0.4 to 0.8 (both branches meet here)
+31096C C01E8010 ~f0 FPS ; direction: a quarter of the way
+40ACB8 C01E8048 ~f0 FPS ; direction: half of the way
+34A9C4 C17E8188 ~f11 FPS ; looks at its target: a tenth of the way
+34AB24 C17E8188 ~f11 FPS ; the same
+34A4A8 C01E8188 ~f0 FPS ; the point it looks at: a tenth of the way
+2B9AAC C01E81B0 *f0 FPS ; flyer: loses a twentieth of its speed to the side (the number is negative, so * and not ~)
+41BAB4 C01E8010 ~f0 FPS ; size: 0.3 of the way
+484180 C15E80B4 *f10 FPS ; hanging objects: gravity without the time
+4564E8 FC40F890 *f2 FPS ; largest step per picture
+456500 FC40F890 *f2 FPS ; the same
+45673C FC40F090 *f2 FPS ; the same
+456758 FC40F090 *f2 FPS ; the same
+3E4264 C01E8090 ~f0 FPS ; out of the wall: 0.3 of the depth
+2C544C 38000005 /r0 FPS ; an enemy's turn is spread over 5 pictures (+7AC, +7AE)
+2B8704 38000005 /r0 FPS ; 5 pictures after a hit (+9FE)
+
+; Openings in which the game plays a recorded controller (level 71: the Jeep drives off by itself). The recording has one entry of 224 bytes for each picture; at 120 it was over after a quarter of the time, and the Jeep stood after 3 m instead of 30
+292038 39290001 tick FPS ; the next entry of the recording
+174BA8 60000000 first FPS ; the height of a new animation's pose, looked up at the end of its first step: as if that step had 1/30 s. src/game.cpp, pose_height()
+
+; The game's sound engine looks 60 times a second (16.7 ms) which blocks have been played, and has a ring of 8 blocks (42.7 ms): 20 ms of delay anywhere (its thread, the job, an SPU) and 43 ms of sound are lost. It knows 240 a second itself, but only once it
+; is late. Always 240: blocks are filled again 12 ms earlier. Nothing counts by this rate, only the pause between two looks (100C0354, read in 522708); the music's time goes by blocks (522414, object +152)
+5226B0 3800003C 380000F0 ALWAYS ; li r0,60 -> li r0,240
+; The camera of the picture is ready (1AEC4): a photo mode may put another one in its place
+1B088 78630020 instead ALWAYS ; src/photo.cpp, photo_camera()
+
+; Loops in which the main thread counts and looks at the clock until an SPU has finished: a quarter of its time on a PC, at full speed, and with few cores in the way of the very thread it waits for. src/game.cpp, wait_step(): the core rests until the word is written, or for a moment
+508EC 7FFFFB78 instead ALWAYS ; 508A8 waits for bit 2 of the word at *(1019A618)
+D44A4 7FFFFB78 instead ALWAYS ; D449C: a pause of r3 steps, called in many loops that wait
+B7A00 7FFFFB78 instead ALWAYS ; B79F8: a pause of 20 rounds, the same
+; Which of the pieces of the static world are drawn (A2DE8): distance less radius (f31) against the draw distance of its kind times 1, or 2 through a sight (f12). The setting "detail" makes that shorter for what is small in the picture. Enemies and things (24944) are not touched
+A3150 FF9F6000 first ALWAYS ; src/game.cpp, piece_seen()
+1C9100 7C0C42E6 first ALWAYS ; 1C9088 has given many jobs to the SPUs and gathers what is ready, round and round, up to 1.2 ms in a picture: a rest in each round
+; How many SPUs work for the job managers: the game takes 3, because the console had no more left. Five of its ten managers are made for up to 4 at once (r6 of the calls of 528DF4 at F540C, 10A2D8, 13376C, 1C2468, 1C82F4)
+D7F48 38600003 instead ALWAYS ; src/game.cpp, job_spus()
+; The speed of the right stick (+44 of the player's controls): src/game.cpp, stick_pace()
+29B330 C3CA0044 instead ALWAYS ; f30
+29B500 C0090044 instead ALWAYS ; f0
+29B518 C00B0044 instead ALWAYS ; f0
+C7AAC C01F0070 first ALWAYS ; the falling snow: streaks of 1/30 s, src/snow.cpp

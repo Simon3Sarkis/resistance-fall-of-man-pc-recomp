@@ -1,0 +1,4 @@
+; As natives.txt, for a copy with the updated program of the map packs: its snow is a program of its own (src/snow.cpp)
+10_module_7E8400.bin 4c20a1484d73803ded68cac6ffc4b72999f3b0d3 11BC0 spu_solver changes 28 reads 31 80 82 85 87 88 89 90 91 95 96 101 113
+13_module_81EB80.bin 751647abe1c0072c81f641dc107ad1cd2c88b427 44C0 spu_snow function
+13_module_99BC80.bin 281f3560e87012b42cdea7a3a9c0d789c6759e52 44C0 spu_snow_updated function

@@ -1,0 +1,12 @@
+port/exe/
+port/generated/
+port/build/
+*.elf
+*.self
+*.sprx
+*.iso
+*.pkg
+*.rap
+*.pup
+*.psarc
+__pycache__/

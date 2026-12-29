@@ -1,0 +1,21 @@
+; My Game, program campaign: functions that the runtime may take over, one address a line.
+1EAD80 ; counts a timer down (clock, timer, speed) and says when it is over: src/game.cpp, timer()
+2B12A0 ; writes the newest entry into the history of a player's controller: src/game.cpp, pads_history()
+294318 ; how much the controller was shaken (player, sum, changes of the sticks, seconds): src/game.cpp, shaken()
+B7D98 ; starts the jobs that hide triangles, on SPU 0 and 1, for this picture: src/game.cpp, cull()
+52A564 ; empties a queue of the SPUs' job manager for the next picture: src/game.cpp, empty_queue()
+91730 ; gives a number to a point whose sight is asked for, returns it: src/see_ahead.cpp
+917E8 ; the same for a box with axes of its own
+91B34 ; the same for a box along the axes (least, most)
+9165C ; the numbers begin anew: a picture is closed
+91CA0 ; waits for the answers of the last picture and writes down what is seen
+54E0F4 ; luaL_loadbuffer: the menus' scripts come through it: src/menu_pages.cpp
+512B6C ; the next bit that is set, from the given one on, of 192: bit by bit, 4 % of the main thread at the square of level 80: src/game.cpp, next_bit()
+5E9474 ; the threads of a film rest here until a sign that only one of them gets: src/game.cpp, film_rest()
+B674C ; makes a lens from an angle and a shape, for the world and for the weapon: src/wide.cpp, wide_lens()
+19E38 ; sets the angle of the weapon: src/wide.cpp, wide_weapon_angle()
+D37B0 ; chooses table and places for 5.1 and 7.1: src/game.cpp, speakers()
+16A990 ; an animation has started over: its marks (sounds) are free again: src/game.cpp, marks_free()
+5210AC ; an effect of the game begins to play (r3: its voice): src/sounds_felt.cpp
+521128 ; it is let go
+521194 ; it stops

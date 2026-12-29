@@ -1,0 +1,97 @@
+; My Game (2006), European disc BCES00001, version 1.00: what the kit has to know about this game. The names are explained in the kit's docs/INTERFACE.md.
+; Check it with: python ../../../kit/tools/game_file.py      (kit.txt has the way to the kit)
+
+[game]
+title = My Game
+title_id = BCES00001
+program = My Game                 ; the name of the program (.exe); a colon may not stand in it
+short_name = ResistanceFallOfMan
+version = 1.0.0                                  ; of the port
+icon = icon/game.ico                             ; below launcher; a plain one of our own
+page = Simon3Sarkis/resistance-fall-of-man-pc-recomp        ; the public page with the releases: "Check for updates" looks there. Open to everybody from 1.0.0 on
+copy_size = 17.3 GB
+edition = the European edition
+edition_short = European edition
+what_to_bring = Your own disc of My Game for PlayStation 3, European edition BCES00001
+careful_waits = yes                              ; loops that wait through a function of their own stay in the program (the collision does)
+profile = lists/code.profdata                    ; from pgo6 (26 December 2026, 22:40): llvm-profdata merge --function='^\?f_[0-9A-F]+@@|program_campaign|libsre'
+other_edition = My Game
+sounds_like = resistancefallofman bces00001
+
+; The game is two programs. Both lie at the same addresses of the console's memory, so one of them runs at a time. Each starts the other with sys_game_process_exitspawn: that is not written yet.
+[program menu]                                   ; what the disc starts: menus and the multiplayer part
+start = /dev_bdvd/PS3_GAME/USRDIR/EBOOT.BIN
+file = exe/game/EBOOT.elf
+sha1 = a33494999e0bc60296bb7ab159d4da420f4e25e5
+bytes = 9600024
+from = disc PS3_GAME/USRDIR/EBOOT.BIN
+code = generated/menu
+spu = exe/game/spu_menu
+hooks = lists/hooks_menu.txt
+patches = lists/patches_menu.txt
+
+[program campaign]                               ; TMX_PROGRAM=campaign starts it
+start = /dev_bdvd/PS3_GAME/USRDIR/game.self
+file = exe/game/game.elf
+sha1 = 45cca7e7ec8e3cec0b9bccc1d204f3cf7159b468
+bytes = 8623424
+from = disc PS3_GAME/USRDIR/game.self
+code = generated/campaign
+spu = exe/game/spu_campaign
+hooks = lists/hooks_campaign.txt
+patches = lists/patches_campaign.txt
+
+[system]
+version = 04.92                                  ; the console's system software from which the library comes
+
+[library libsre]                                 ; cellSpurs. The 13 functions that both programs import are in it
+file = exe/system/libsre.prx
+sha1 = c2f5d2dbf1c58eadcc3367dc34b28f80c4251a67
+bytes = 239344
+from = system sys/external/libsre.sprx
+place = 2000000
+imports_from = 1000
+
+[extra]                                          ; optional, the player brings all of it: the two map packs of the console's shop, their licence files, and the updated menus' program (Insomniac's 7th patch, 2007) that can play them
+title = Map packs
+about = The map packs (.pkg), their licence files (.rap) and the updated EBOOT (.elf)
+program = menu
+sha1 = 13abaeb695ea6ba5562648102abb4d0d6151114a
+bytes = 10217944
+hooks = lists/hooks_extra.txt
+patches = lists/patches_extra.txt
+repairs = lists/repairs_extra.txt
+natives = lists/natives_extra.txt
+package = EP9000-BCES00001_00-RFOMMAPPACK00001 Map Pack 1
+package = EP9000-BCES00001_00-RFOMMAPPACK00002 Map Pack 2
+
+[disc]
+longest_name = 75
+sample = 9602456 PS3_GAME/USRDIR/EBOOT.BIN
+sample = 8625856 PS3_GAME/USRDIR/game.self
+
+[spu]
+natives = lists/natives.txt                    ; a loop of the physics that src/solver.cpp does
+repairs = lists/repairs.txt                    ; mistakes of the game in its SPU programs
+sizes = lists/sizes.json                         ; how large the numbers of the SPU programs are, recorded in six levels (26 December 2026, tools/spu/sizes.py): for speed only, a wrong one costs time and never a result
+
+[pictures]
+states = lists/states.inc                        ; learned by playing, December 2026: tools/shader_states.py of the kit with every "learned" there is (facts/states.sh)
+
+[threads]
+sound = syn_tick_timer_thread snd_stream_service_thread _cellsurMixerMain _sys_MixerChStripMain _sys_mixerSurBusReq AudioDisplayPS3 cellAdec      ; the sound engine looks 240 times a second; the others are the sound of films
+
+[start]                                          ; measured with this game, December 2026 (GO_ON_HERE.md); the person the port is for: "This is literally perfect"
+set = TMX_SHELF 1
+set = TMX_DIRECT 1
+set = TMX_RELAY 1
+set = TMX_RELAY_SHOW 1
+set = TMX_ANSWERS 1
+set = TMX_ABOVE 1
+set = TMX_AHEAD 1
+set = TMX_COPIES 1                               ; the second thread copies the shapes out of main memory. TMX_COPIES_CHECK: seven places, up to 19 million copies each, none written again too early
+set = TMX_PLACE 3                                ; only on a processor whose halves have caches of different size: main, drawing and SPU threads get a core each on the half with the large one, all others stay free. Level 80: 192 instead of 153 pictures a second
+set = TMX_RING ram
+set = TMX_PIPES_WAIT 1
+set = TMX_STATS 1
+set = TMX_FREEZE_MEMORY 0                        ; a freeze writes what every thread waited for, not the memory

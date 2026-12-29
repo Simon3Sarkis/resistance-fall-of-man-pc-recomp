@@ -1,0 +1,10 @@
+#include "src/resources.h"
+#include "launcher_names.h"
+ID_ICON ICON "icon/game.ico"
+#include "look_font.h"
+ID_FONT_TITLE RCDATA LOOK_FONT
+1 24 "launcher.manifest"
+1 VERSIONINFO
+FILEVERSION GAME_NUMBERS
+PRODUCTVERSION GAME_NUMBERS
+{ BLOCK "StringFileInfo" { BLOCK "040904b0" { VALUE "FileDescription", "My Game Configuration" VALUE "ProductName", GAME_PRODUCT VALUE "FileVersion", GAME_VERSION VALUE "ProductVersion", GAME_VERSION VALUE "OriginalFilename", "My Game Configuration.exe" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 } }

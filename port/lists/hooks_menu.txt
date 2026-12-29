@@ -1,0 +1,17 @@
+; My Game, program menu: functions that the runtime may take over, one address a line.
+54BD24 ; luaL_loadbuffer: the menus' scripts come through it: src/menu_pages.cpp
+; The same functions of the engine as in hooks_campaign.txt (work/resistance1/facts/transpose.py): multiplayer runs in this program
+201B64 ; counts a timer down: timer()
+2F25AC ; writes the newest entry into the history of a player's controller: pads_history()
+2CBC88 ; how much the controller was shaken: shaken()
+C5628 ; starts the jobs that hide triangles: cull()
+528194 ; empties a queue of the SPUs' job manager: empty_queue()
+51079C ; the next bit that is set, of 192: next_bit()
+5E70A4 ; the same for the films of the menu: film_rest()
+C3FE8 ; makes a lens from an angle and a shape: src/wide.cpp, wide_lens() [B674C]
+1B74C ; sets the angle of the weapon: wide_weapon_angle() [19E38]
+E1B3C ; the same in the menu: speakers() [D37B0]
+17865C ; an animation has started over: marks_free() [16A990]
+51ECDC ; an effect of the game begins to play: src/sounds_felt.cpp [5210AC]
+51ED58 ; it is let go [521128]
+51EDC4 ; it stops [521194]

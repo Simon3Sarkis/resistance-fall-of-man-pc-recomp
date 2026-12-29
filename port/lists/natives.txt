@@ -1,0 +1,5 @@
+; My Game: SPU loops that the port does itself (src/solver.cpp)
+; The physics' solver, one contact or joint a round. The same program in both parts of the game
+10_module_7E8400.bin 4c20a1484d73803ded68cac6ffc4b72999f3b0d3 11BC0 spu_solver changes 28 reads 31 80 82 85 87 88 89 90 91 95 96 101 113
+; Which boxes of air are filled with falling snow (src/snow.cpp): the program keeps 160 and drops the rest. The same program in both parts of the disc; natives_extra.txt has that of the updated program besides
+13_module_81EB80.bin 751647abe1c0072c81f641dc107ad1cd2c88b427 44C0 spu_snow function

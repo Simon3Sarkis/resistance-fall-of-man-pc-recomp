@@ -1,0 +1,111 @@
+// Pictures wider than 16:9 and a free field of view (settings.ini: [picture] aspect, fov, hud).
+//   Both programs have one table of their views (campaign 100026C8, menu 10002988): for each kind of picture (4:3 or 16:9, alone or two to four players) the angle across in degrees, width / height, the angle up and down, and the angle within
+//   which things are drawn at all (1.122 times the first). Every camera takes its numbers from there. So a wide picture is: another row, and a picture that surfaces.cpp stretches to the wanted shape. The height angle stays, more is seen at the sides.
+//   Signs are drawn vertex by vertex, in points of a picture of 1280x720. In a wide picture the renderer gives them only the middle part of the width (Flat), or (hud = edges) lets those of the left and right third stand at the sides.
+//   The weapon has a lens of its own (block 1480 beside the world's 1180): its angle is "the weapon's number / 82 x the world's row", so a wider table alone changes nothing for it, and in a wide picture it would be too large. wide_lens() sits before the function that makes
+//   both lenses (B674C) and gives the weapon the shape of the picture, the field of view of the world and a value of its own on top (fov_weapon). While the player looks through a scope the zoom gives the angle (33F4B4): then only the shape counts.
+//   With 16:9 and fov 1 nothing at all is changed.
+#include "game.h"
+#include "gpu.h"
+#include "rt.h"
+#include <algorithm>
+#include <atomic>
+#include <bit>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+namespace tmx::rt {
+extern std::atomic<float> picture_shape, window_shape;                 // surfaces.cpp, width / height: what it makes of the game's picture (0: as it comes), and the window it shows it in
+namespace {
+constexpr float k169 = 16 / 9.f; constexpr u32 kRows = 8;
+// The same engine is in both programs, at other places (facts/transpose.py, addrmap.py: 80 of 80 instructions the same)
+struct Places { u32 table, views, count, cameras, make_lens, zoom_link; }; constexpr Places kHere{ 0x100026C8, 0x1017A370, 0x1017F3A0, 0x1032A500, 0xB674C, 0x33F4B8 }, kMatch{ 0x10002988, 0x10196FC0, 0x101B9950, 0x103ADE80, 0xC3FE8, 0x3B124C }, kUpdated{ 0x10002A30, 0x101993C8, 0x101BC1D0, 0x103B2A00, 0xC9370, 0x3E71BC };
+bool in_match_program() { return program_now().name == "menu"; } const Places& at_() { return !in_match_program() ? kHere : extra_runs ? kUpdated : kMatch; }
+std::atomic<u64> camera_at;                                            // when a camera of the world was used last. In the program with the menus that means: a match
+struct Asked { float shape = k169, more = 1, weapon = 1; bool edges = false; };    // shape 0: as the window
+std::mutex asking; Asked asked; std::atomic<bool> edges; std::atomic<float> squeeze{ 1 };
+bool understand(Asked& a, const std::string& name, const std::string& v) {
+    if (name == "fov") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.more = x; return true; }
+    if (name == "fov_weapon") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.weapon = x; return true; }
+    if (name == "hud") { if (v != "centre" && v != "edges") return false; a.edges = v == "edges"; return true; }
+    if (name != "aspect") return false; if (v == "auto") { a.shape = 0; return true; } float x = 0, y = 0; if (sscanf(v.c_str(), "%f:%f", &x, &y) != 2 || !(x > 0 && y > 0)) return false; a.shape = std::clamp(x / y, 4 / 3.f, 5.f); return true;
+}
+float rf(const u8* p) { return std::bit_cast<float>((u32)ld32(p)); }
+void wf(u8* p, float x) { st32(p, std::bit_cast<u32>(x)); }
+}
+bool wide_set(const std::string& name, const std::string& value) { std::lock_guard l(asking); return understand(asked, name, value); }
+bool several_players(const u8* m) { return m[at_().count] > 1; } u32 players_on_screen(const u8* m) { return m[at_().count]; }          // on one screen
+void wide_start() { for (auto [name, variable] : { std::pair{ "aspect", "TMX_ASPECT" }, { "fov", "TMX_FOV" }, { "fov_weapon", "TMX_FOV_WEAPON" }, { "hud", "TMX_HUD" } }) if (const char* s = getenv(variable); s && *s && !wide_set(name, s)) log("%s=%s is not understood", variable, s); }
+// The weapon's lens, one for each player: the cameras stand 1800 apart. The game's own angle is kept (in +AC of the view), so that nothing is widened twice
+namespace {
+constexpr u32 kCamera = 0x1800, kWeaponLens = 0x1480; struct Weapon { float wide = 1, high = 1; bool scope = false; }; Weapon weapons[4]; float weapon_more = 1, shape_wide = 1, shape_high = 1;      // all on the game's main thread. wide, high: what stands in the lens now, as parts of the game's own
+int player_of(u32 block) { const u32 d = block - at_().cameras - kWeaponLens; return d % kCamera == 0 && d / kCamera < 4 ? (int)(d / kCamera) : -1; }
+}
+void wide_weapon_angle(Ppu& c, u8* m) {
+    if (const int p = player_of((u32)ld32(m + (u32)c.r[3] + 0x80) + kWeaponLens); p >= 0) weapons[p].scope = (u32)c.lr == at_().zoom_link;
+    static const bool say = getenv("TMX_LENS_SAY"); if (say) log("weapon's angle %.2f, link %X%s", c.f[1], (u32)c.lr, (u32)c.lr == at_().zoom_link ? ": the zoom's own" : "");
+}
+// Through a sight, and where a scene has a camera of its own, the game names an angle across that is meant for 16:9. In a wide picture it was taken as it is, and everything stood there twice as large at 32:9. The view without a sight comes from the table and is wide already: that is the most
+static void wide_world(Ppu& c, const u8* m) {
+    const u32 d = (u32)c.r[3] - at_().cameras - 0x1180; if (shape_wide == 1 || d % kCamera || d / kCamera > 3 || !(c.f[3] > 0)) return; const u8* t = m + at_().table;
+    for (u32 r = 0; r < kRows; r++) if (const float widest = rf(t + r * 16); widest > 0 && std::fabs(rf(t + r * 16 + 4) - (float)c.f[4]) < 0.002f) { c.f[3] = std::min((double)widest, std::atan(std::tan(c.f[3] * 0.0087266463) * shape_wide) * 114.59155903); return; }
+}
+void wide_lens(Ppu& c, const u8* m) {
+    wide_world(c, m);
+    const int p = player_of((u32)c.r[3]); if (p < 0) return; Weapon& w = weapons[p]; const float more = w.scope ? 1.f : weapon_more, wide = more * shape_wide, high = more * shape_high; w.wide = wide; w.high = high;
+    if (wide != 1 && c.f[3] > 0) c.f[3] = std::atan(std::tan(c.f[3] * 0.0087266463) * wide) * 114.59155903;      // the height follows from the shape the game hands over, which is the table's
+}
+static void weapon_now(u8* m) {                                        // a setting was changed while the lens stands
+    for (u32 p = 0; p < 4; p++) {
+        Weapon& w = weapons[p]; const float more = w.scope ? 1.f : weapon_more, wide = more * shape_wide, high = more * shape_high; if (wide == w.wide && high == w.high) continue; u8* lens = m + at_().cameras + p * kCamera + kWeaponLens + 0xC0; if (rf(lens) == 0) continue;      // no such player: the game makes the lens when he comes, and then with today's values
+        wf(lens, rf(lens) * w.wide / wide); wf(lens + 20, rf(lens + 20) * w.high / high); w.wide = wide; w.high = high;
+    }
+}
+// The world's lens. The game makes it when a level begins and while a sight goes in or out, never in between: a setting that was changed in the pause menu did nothing until the next level (the tester, 26 December 2026). So after a change it is made once more, by the game's own
+// function, for every view there is. The views stand in a row (1017A370, 140 each): +80 the camera, +A8 the angle, +B0 the shape
+namespace { float row_was[kRows][2]; bool renew; }
+void wide_renew(const Ppu& c, u8* m) {                                 // on the game's main thread, before the matrix of a camera is used
+    camera_at = micros(); if (!renew) return; renew = false; const u32 first_view = (u32)ld32(m + at_().views); if (!first_view) return;
+    // Which row of the table a view has: alone it is the first of its kind of picture, 4 or 0; two to four players have the others. Two rows can look alike (32:9 for one player has the shape that two have at 16:9), so what is right already is asked first, and only among the rows that can be meant
+    const u32 count = std::clamp<u32>(m[at_().count], 1, 4); auto same = [](float a, float b, float by) { return std::fabs(a - b) < by; };
+    for (u32 v = 0; v < count; v++) {
+        const u32 at = first_view + v * 0x140, camera = (u32)ld32(m + at + 0x80); if (camera < 0x10000000 || camera >= 0x20000000) break; const u32 block = camera + 0x1180; const float angle = rf(m + at + 0xA8), shape = rf(m + at + 0xB0), near_ = rf(m + block), far_ = rf(m + block + 4);
+        if (!(near_ > 0 && far_ > near_ && angle > 0 && shape > 0)) continue; int row = -1; bool sight = false, right = false; const u8* t = m + at_().table;
+        for (u32 r = 0; r < kRows; r++) if ((count == 1) == (r % 4 == 0) && row_was[r][0] > 0) { if (same(rf(t + r * 16), angle, 0.01f) && same(rf(t + r * 16 + 4), shape, 0.002f)) right = true; if (!same(row_was[r][1], shape, 0.002f)) continue; if (same(row_was[r][0], angle, 0.01f)) { row = (int)r; sight = false; break; } if (row < 0) row = (int)r, sight = true; }
+        if (right || row < 0) continue; const u8* now = m + at_().table + row * 16; const float a = sight ? angle : rf(now), s = rf(now + 4);      // through a sight the angle is the zoom's own
+        wf(m + at + 0xA8, a); wf(m + at + 0xB0, s); Ppu k = c; k.r[3] = block; k.f[1] = near_; k.f[2] = far_; k.f[3] = a; k.f[4] = s; k.f[5] = k.f[6] = 0; g_code[(at_().make_lens - g_code_begin) / 4](k, m); log("view %u: %.2f degrees across, shape %.3f%s", v + 1, a, s, sight ? ", through a sight" : "");
+    }
+}
+// How much of the open view is seen: tan of half the angle now / tan of half the angle without a sight, out of the lens the picture is made with, so it holds for each step of a zoom, every field of view and shape of the picture. 1: no sight
+float wide_seen(const u8* m, u32 view, double& slowed) {      // slowed: in: the game's own part for the stick (angle now / angle without a sight x what the weapon slows); out: what the weapon slows
+    const u32 count = std::clamp<u32>(m[at_().count], 1, 4), first_view = (u32)ld32(m + at_().views); if (view >= count || !first_view) return 1; const float now = std::fabs(rf(m + at_().cameras + view * kCamera + 0x1180 + 0xC0)), shape = rf(m + first_view + view * 0x140 + 0xB0), angle = rf(m + first_view + view * 0x140 + 0xA8); const u8* t = m + at_().table; if (!(now > 0)) return 1;      // now: 1 / tan of half the angle across, with the sign of a mirrored axis
+    for (u32 r = 0; r < kRows; r++) if (const float widest = rf(t + r * 16); (count == 1) == (r % 4 == 0) && widest > 0 && std::fabs(rf(t + r * 16 + 4) - shape) < 0.002f) { if (angle > 0) slowed = std::clamp(slowed * widest / angle, 0., 1.); return 1 / (now * std::tan(widest * 0.0087266463f)); }
+    return 1;
+}
+void wide_picture(u8* m) {                                             // at every flip, on the game's thread
+    const bool flat = in_match_program() && micros() - camera_at > 500000;      // the menus and films of that program are flat pictures of 16:9 that would only be stretched
+    static float first[kRows][4], shape_now = k169, more_now = 1; static bool have; Asked a; { std::lock_guard l(asking); a = asked; } edges = a.edges;
+    float shape = a.shape ? a.shape : window_shape.load(); if (!(shape > 0)) shape = shape_now; shape = std::clamp(shape, 4 / 3.f, 5.f); if (std::fabs(shape / k169 - 1) < 0.01f || flat || m[at_().count] > 1) shape = k169;      /* two to four players on one screen: their views fill 16:9 only, beside them it stayed white (until 27 December 2026) */ if (const float both = std::clamp(a.weapon * a.more, 0.4f, 3.f); both != weapon_more) { weapon_more = both; weapon_now(m); }      /* the weapon follows the field of view of the world, fov_weapon comes on top (the tester's way, and rule 5.12) */ if (shape == shape_now && a.more == more_now) return; u8* t = m + at_().table;
+    if (!have) { for (u32 r = 0; r < kRows; r++) for (u32 k = 0; k < 4; k++) first[r][k] = rf(t + r * 16 + k * 4); if (first[4][0] != 82 || std::fabs(first[4][1] - 1.77f) > 0.001f) { static bool said; if (!said) log("the table of the views is not where it should be (%g, %g): the picture stays 16:9", first[4][0], first[4][1]); said = true; return; } have = true; }
+    auto wider = [](float degrees, float k) { return std::atan(std::tan(degrees * 0.008726646f) * k) * 114.59156f; }; const float across = shape / k169, up = shape < k169 ? 1 / across : 1; shape_wide = across * up; shape_high = up; weapon_now(m);      // a picture that is higher than 16:9 keeps its angle across and shows more above and below
+    if (!renew) for (u32 r = 0; r < kRows; r++) row_was[r][0] = rf(t + r * 16), row_was[r][1] = rf(t + r * 16 + 4);
+    renew = true; for (u32 r = 0; r < kRows; r++) if (const float* f = first[r]; f[0] > 0) { const float w = wider(f[0], a.more * across * up);
+        wf(t + r * 16, w); wf(t + r * 16 + 4, f[1] * across); wf(t + r * 16 + 8, wider(f[2], a.more * up)); wf(t + r * 16 + 12, std::min(w * 1.122f, 175.f)); }
+    shape_now = shape; more_now = a.more; picture_shape = shape == k169 ? 0.f : shape; squeeze = shape == k169 ? 1.f : 1 / across; log("the picture is %.3f wide for a height of 1, field of view %.1f degrees across", shape, rf(t + 64));
+}
+gpu::Flat wide_flat(const gpu::State& s, u32 primitive, std::span<const u32> words) {      // on "graphics", for every draw
+    const float k = squeeze.load(std::memory_order_relaxed); if (k >= 1 || s(0x200) >> 16 != 1280) return {};
+    if (primitive == 8 && s(0x1A0C) >> 31 && (s(0x1A04) & 3) == 2 && s(0x1A18) == 0x050002D0) return { k, (1 - k) / 2, true };      // films and the title pages of the levels: 1280 x 720 points that the processor has made in main memory. All else of this size lies in graphics memory
+    if (primitive == 8 && words.empty() && (s(0x1740) & 0xFF) == 0x22 && !s(0xA74) && std::bit_cast<float>(s.constants[7][0]) == 640 && std::bit_cast<float>(s.constants[7][1]) == 360) return { k, (1 - k) / 2 };      // text: arrays of two floats, in points like the signs
+    if (words.empty()) { if ((s(0x1740) & 0xFF) != 0x32) return {};     // three floats: the blur behind the menu has two shorts and finds the menu's constants still there
+                                                                       // the pages of the pause menu: pieces of 100 x 100 points, sized by constant 32, in a picture without depth (constants 8 to 11: 2 / 1280 and 2 / 720 on the diagonal, nothing else)
+        auto is = [&](u32 row, float x, float y, float z, float w) { const u32* p = s.constants[row]; auto near_ = [](u32 a, float b) { return std::fabs(std::bit_cast<float>(a) - b) < 1e-5f; }; return near_(p[0], x) && near_(p[1], y) && near_(p[2], z) && near_(p[3], w); };
+        if (!is(8, 2 / 1280.f, 0, 0, 0) || !is(9, 0, 2 / 720.f, 0, 0) || !is(11, 0, 0, 0, 1)) return {}; const u32* size = s.constants[32]; if ((std::fabs(std::bit_cast<float>(size[0])) + std::fabs(std::bit_cast<float>(size[1]))) * 100 >= 1200) return {}; return { k, (1 - k) / 2 };
+    }
+    if (primitive != 8) return {}; u32 step = 0; for (u32 a = 0; a < 16; a++) if (s(0x1740 + a * 4) >> 4 & 15) step += 4; if (!step || words.size() % step) return {};
+    float x0 = 1e9f, x1 = -1e9f; for (size_t i = 0; i < words.size(); i += step) { const float x = std::bit_cast<float>(words[i]); if (!(x > -4000 && x < 6000)) return {}; x0 = std::min(x0, x); x1 = std::max(x1, x); }
+    if (x1 - x0 >= 1200 || x1 <= 2) return {};                         // it covers the whole picture (a fade, black bars), or its places are not points
+    const float middle = (x0 + x1) / 2; return { k, !edges ? (1 - k) / 2 : middle < 1280 / 3.f ? 0 : middle > 1280 * 2 / 3.f ? 1 - k : (1 - k) / 2 };
+}
+}

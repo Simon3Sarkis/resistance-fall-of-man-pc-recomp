@@ -1,0 +1,18 @@
+; Mistakes of the game in its SPU programs: IMAGE SHA-1 ADDRESS OLD NEW (the kit's docs/INTERFACE.md)
+;
+; The effects' job gives its buffers back one by one: buffer 1, block 1; buffer 2, blocks 0, 1, 2 (the fourth is freed at the end by itself). But buffer 1 has one block only, number 0. The job manager does not check that:
+; it takes the next number in its list, which is the place of buffer 2's first block. Is that place 0, all is well by chance. Is it 2, then 41 KB in the middle of buffer 2 are given free that others still use, the entry of its second
+; block is lost, and 17 KB stay taken for good. The next job that wants four blocks waits for ever, and with it the game: a standstill about once in ten walks through the grass of level 1.
+; il $5,1 -> il $5,0: block 0, what is meant.
+11_module_7F9780.bin d5823ea70412526a07df35aacd42d92b4999e5a4 5430 40800085 40800005 ; campaign
+11_module_8E4380.bin d5823ea70412526a07df35aacd42d92b4999e5a4 5430 40800085 40800005 ; menu: the same program
+;
+; The job manager keeps a copy of the queue's entries (LS D00) and the address it is of (LS 1490). When that address is still the right one it does not read the entries again. It throws the copy away when it finds nothing to do, but not when it has taken
+; a job, and not when somebody else was quicker. On the console its next look comes some microseconds later, while the main program is still busy with the results. When a PC lets the SPU's thread rest just there for some milliseconds, the main program has
+; emptied the queue for the next picture: the manager then sees "none taken yet", finds the old job in its copy and does it a second time, with whatever lies in the reused memory now.
+; Seen on 25 December 2026: the bodies' job took 185,245 bodies from foreign data, wrote over all of its local store and never came back; the queue said 1 put, 1 taken, SPU 0 at job 0, and had no entry any more. That is
+; what the manager writes when it believes the copy; a look in the middle of the main program's emptying (src/game.cpp, empty_queue) would leave the same, so the image alone does not say which of the two it was.
+; A precaution, not a proven cure: 150,000 jobs were counted without it and none came from an old copy.
+; brnz $59 -> lnop: the entries are read at every look. What changes after that read makes the conditional store fail, and the manager looks again.
+17_policy_826E80.bin 6734f956962a7684703b8372cfaf4220f0424345 2314 2100053B 00200000 ; campaign
+17_policy_911A80.bin 6734f956962a7684703b8372cfaf4220f0424345 2314 2100053B 00200000 ; menu: the same program
