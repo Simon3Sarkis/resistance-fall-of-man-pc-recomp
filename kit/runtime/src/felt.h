@@ -9,28 +9,41 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 namespace tmx::input {
 constexpr int FELT_STEP = 8;                                           // of so many samples of a sound one is kept for the hands
 struct Touch { std::vector<float> deep, crisp; uint32_t loop = ~0u; float force = 0, body = 0; };  // force, body: 0 to 1, how deep its first moment is and how much of that is left a tenth of a second later: a rifle is short and dry (0.5, 0), a heavy weapon neither. deep: what a coil can follow itself (below about 170 Hz). crisp: how strong everything above is, for a tone of our own. loop: where it goes on at its end; ~0: it ends
-// Sony's ADPCM: 16 bytes are 28 samples. rate: of the sound, only for the filters
+// Any sound, one sample after the other (-1 to 1): what is left of it for the hands. rate: of the sound, only for the filters
+class Touching {
+public:
+    Touch t; explicit Touching(float r, size_t samples) : rate(r), k(1 - std::exp(-6.2832f * 170 / r)), e(1 - std::exp(-6.2832f * 45 / r)), w(1 - std::exp(-6.2832f * 420 / r)), quick(1 - std::exp(-FELT_STEP / (r * .012f))), lazy(1 - std::exp(-FELT_STEP / (r * .45f))) { t.deep.reserve(samples / FELT_STEP + 1); t.crisp.reserve(samples / FELT_STEP + 1); }
+    void add(float y) {
+        x1 += k * (y - x1); x2 += k * (x1 - x2); a += k * (x2 - a) * .12f; h1 += w * (y - h1); const float up = y - h1; h2 += w * (up - h2); v = std::fabs(up - h2); c += e * (v - c); if (++n < FELT_STEP) return; n = 0;      // a: what stands still is no movement
+        // Skin gets used to what goes on evenly and feels what changes: a shot, a step and a wall that falls come through as they are, a fire that burns for twenty seconds steps back in the first one. Without this a fight was one long shaking in which nobody felt their own rifle
+        const float now = std::fabs(x2 - a) * 2 + c; fast += (now > fast ? .5f : quick) * (now - fast); const float g = std::clamp(1.3f * (1 - .9f * slow / (fast + 1e-4f)), .1f, 1.f); slow += lazy * (fast - slow); t.deep.push_back((x2 - a) * g); t.crisp.push_back(c * g);
+    }
+    Touch&& done() {
+        auto part = [&](float from, float to) { double s = 0; int c = 0; for (size_t i = (size_t)(from * rate / FELT_STEP); i < (size_t)(to * rate / FELT_STEP) && i < t.deep.size(); i++) s += t.deep[i] * t.deep[i], c++; return c ? (float)std::sqrt(s / c) : 0.f; };
+        t.force = std::clamp(std::max(part(0, .05f), part(.05f, .15f)) / .32f, 0.f, 1.f); t.body = std::clamp((part(.05f, .15f) - .03f) / .22f, 0.f, 1.f); return std::move(t);
+    }
+private:
+    float rate, k, e, w, quick, lazy, fast = 0, slow = 0, h1 = 0, h2 = 0, x1 = 0, x2 = 0, a = 0, c = 0, v = 0; int n = 0;
+};
+// Sony's ADPCM: 16 bytes are 28 samples
 inline Touch touch_of(const uint8_t* b, size_t bytes, uint32_t loop_byte, float rate) {
     static const float kA[5] = { 0, 60 / 64.f, 115 / 64.f, 98 / 64.f, 122 / 64.f }, kB[5] = { 0, 0, -52 / 64.f, -55 / 64.f, -60 / 64.f };
-    Touch t; const size_t blocks = bytes / 16; t.deep.reserve(blocks * 28 / FELT_STEP + 1); t.crisp.reserve(blocks * 28 / FELT_STEP + 1); if (loop_byte != ~0u && loop_byte < bytes) t.loop = loop_byte / 16 * 28 / FELT_STEP;
-    const float k = 1 - std::exp(-6.2832f * 170 / rate), e = 1 - std::exp(-6.2832f * 45 / rate), w = 1 - std::exp(-6.2832f * 420 / rate); float fast = 0, slow = 0; const float quick = 1 - std::exp(-FELT_STEP / (rate * .012f)), lazy = 1 - std::exp(-FELT_STEP / (rate * .45f)); float h1 = 0, h2 = 0, p = 0, q = 0, x1 = 0, x2 = 0, a = 0, c = 0, v = 0; int n = 0;
+    const size_t blocks = bytes / 16; Touching x(rate, blocks * 28); Touch& t = x.t; float p = 0, q = 0; if (loop_byte != ~0u && loop_byte < bytes) t.loop = loop_byte / 16 * 28 / FELT_STEP;
     for (size_t i = 0; i < blocks; i++, b += 16) {
         const int shift = std::min(b[0] & 15, 12), f = std::min(b[0] >> 4, 4);
         for (int s = 0; s < 28; s++) {
-            const int nibble = s & 1 ? b[2 + s / 2] >> 4 : b[2 + s / 2] & 15; const float x = (float)((int16_t)(nibble << 12) >> shift) + p * kA[f] + q * kB[f]; q = p; p = std::clamp(x, -32768.f, 32767.f); const float y = p / 32768;
-            x1 += k * (y - x1); x2 += k * (x1 - x2); a += k * (x2 - a) * .12f; h1 += w * (y - h1); const float up = y - h1; h2 += w * (up - h2); v = std::fabs(up - h2); c += e * (v - c); if (++n < FELT_STEP) continue; n = 0;      // a: what stands still is no movement
-            // Skin gets used to what goes on evenly and feels what changes: a shot, a step and a wall that falls come through as they are, a fire that burns for twenty seconds steps back in the first one. Without this a fight was one long shaking in which nobody felt their own rifle
-            const float now = std::fabs(x2 - a) * 2 + c; fast += (now > fast ? .5f : quick) * (now - fast); const float g = std::clamp(1.3f * (1 - .9f * slow / (fast + 1e-4f)), .1f, 1.f); slow += lazy * (fast - slow); t.deep.push_back((x2 - a) * g); t.crisp.push_back(c * g);
+            const int nibble = s & 1 ? b[2 + s / 2] >> 4 : b[2 + s / 2] & 15; const float z = (float)((int16_t)(nibble << 12) >> shift) + p * kA[f] + q * kB[f]; q = p; p = std::clamp(z, -32768.f, 32767.f); x.add(p / 32768);
         }
     }
-    auto part = [&](float from, float to) { double s = 0; int c = 0; for (size_t i = (size_t)(from * rate / FELT_STEP); i < (size_t)(to * rate / FELT_STEP) && i < t.deep.size(); i++) s += t.deep[i] * t.deep[i], c++; return c ? (float)std::sqrt(s / c) : 0.f; };
-    t.force = std::clamp(std::max(part(0, .05f), part(.05f, .15f)) / .32f, 0.f, 1.f); t.body = std::clamp((part(.05f, .15f) - .03f) / .22f, 0.f, 1.f); return t;
+    return x.done();
 }
-struct Raw { std::vector<uint8_t> bytes; uint32_t loop; float rate; std::once_flag once; Touch touch; const Touch& get() { std::call_once(once, [this] { touch = touch_of(bytes.data(), bytes.size(), loop, rate); std::vector<uint8_t>().swap(bytes); }); return touch; } };      // copied where the sound begins, worked out where it is felt first: never on the thread of the game's sound
+Touch touch_of_mp3(const uint8_t* b, size_t bytes, uint32_t loop_byte, float rate);      // felt.cpp: a whole MP3. loop_byte 0: round and round, else it ends
+struct Raw { std::vector<uint8_t> bytes; uint32_t loop; float rate; std::once_flag once; Touch touch; Touch (*make)(const uint8_t*, size_t, uint32_t, float) = touch_of; const Touch& get() { std::call_once(once, [this] { touch = make(bytes.data(), bytes.size(), loop, rate); std::vector<uint8_t>().swap(bytes); }); return touch; } };      // copied where the sound begins, worked out where it is felt first: never on the thread of the game's sound
 struct SoundNews { enum What : uint8_t { BEGINS, GOES, ENDS, MINE } what; int voice; float left, right, hz; std::shared_ptr<Raw> raw; float mine = 0; uint32_t who = ~0u; };      // mine: 0 the world, 1 what the player does with full force (a shot), between: a step, a hand on the weapon. who: whose it is, one bit for each player; for the others it belongs to the world
 struct Hearing { float from = .035f, full = .22f; };                     // the loudness at which a sound begins to be felt, and at which it is felt fully: the game's own numbers
 // One writer (the thread of the game's sound), any number of readers, each with its own place. Who is too far behind begins anew with what is new

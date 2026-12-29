@@ -18,7 +18,7 @@ contheone tested nearly every version, played the whole campaign, and found many
 
 An unofficial port of Resistance: Fall of Man (2006). The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
 
-> **You need your own copy of the game,** the European edition BCES00001. There is no program code, no sound and no key of the game here, only the screenshots on this page.
+> **You need your own copy of the game,** the European (BCES00001) or USA edition (BCUS98107). There is no program code, no sound and no key of the game here, only the screenshots on this page.
 
 ## Pictures
 
@@ -47,7 +47,7 @@ An unofficial port of Resistance: Fall of Man (2006). The game's program is tran
 | What | In short |
 |---|---|
 | **Picture** | up to 4K, any frame rate up to 240, 16:9 to 32:9, HDR (Windows), colours |
-| **Upscaling** | FSR 3 built in; DLSS, FSR 4 (Beta) and XeSS as downloads from their makers (Windows) |
+| **Upscaling** | FSR 3 built in; DLSS as a download from NVIDIA; FSR 4 (Beta) and XeSS the same way (Windows) |
 | **Field of view** | up to 120 degrees, the weapon has its own if you like |
 | **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without |
 | **Haptics** | the PS3 game had no vibration at all: here shots, hits and explosions are felt, made from the game's own sounds |

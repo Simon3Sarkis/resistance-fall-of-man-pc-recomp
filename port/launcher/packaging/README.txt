@@ -1,4 +1,4 @@
-My Game - PC version 1.0.2
+My Game - PC version 1.0.3
 ==========================================
 
 The PlayStation 3 game My Game (2006) as a PC program. It is made on your PC, once, from your own copy
@@ -24,7 +24,7 @@ What is known
 - On the PC this was made on, the graphics driver has lost the card a few times when a scene began. It is rare, and the reason
   is not found yet. The game says so and ends. If you see it: SAVE A REPORT, please.
 - Long stairs are climbed a little faster at high frame rates (2.3 instead of 2.8 seconds).
-- Not there: play over the internet, the edition for the USA.
+- Not there: play over the internet.
 - Matches and split screen have been tried much less than the campaign.
 - The page CONTROLS in the game still shows the controller of the PS3 with its original buttons. The real ones:
   Configuration, KEYS and BUTTONS.
@@ -46,7 +46,7 @@ THANK YOU SO MUCH, CONTHEONE, FOR ALL YOUR TESTING. IT HELPED A LOT!     github.
 Installing
 1. Put everything into one folder, in any order. Folders inside it are fine.
      Needed     this download, unpacked (right click, Extract All)
-     Needed     your copy of the game, the European edition (BCES00001): a decrypted .iso, or a folder with PS3_GAME
+     Needed     your copy of the game, European (BCES00001) or USA (BCUS98107): a decrypted .iso, or a folder with PS3_GAME
      Needed     RPCS3, as it is downloaded from rpcs3.net (.7z) or as a folder. It decrypts the game on your PC, once.
                 This program has no keys
      Needed     the PS3 system software from playstation.com (PS3UPDAT.PUP), if your RPCS3 does not have it yet.

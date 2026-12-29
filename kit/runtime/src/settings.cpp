@@ -38,13 +38,14 @@ static const Setting kSettings[] = {
     { "picture", "zoom_button", "TMX_ZOOM_BUTTON", "toggle", "for games that zoom by one press and leave it by another. hold: only while the button is down: toggle, hold", 3, 0, 0 },
     { "picture", "crouch_button", "TMX_CROUCH_BUTTON", "hold", "for games that crouch as long as the button is held. pad: one press on a controller, press: one press everywhere: hold, pad, press", 3, 0, 0 },
     { "picture", "sprint_button", "TMX_SPRINT_BUTTON", "hold", "for games that sprint while a button is held. toggle: one press sprints until the player stands still, uses a weapon or presses again: hold, toggle", 3, 0, 0 },
+    { "picture", "effects_style", "TMX_EFFECTS_STYLE", "original", "for a new edition of an older game that changed some effects. original: as in this edition. ps2: as on the PlayStation 2. Read at the start of the game. One of: original, ps2", 3, 0, 0 },
     { "picture", "diagonal_speed", "TMX_DIAGONAL_SPEED", "1", "for games that walk slower diagonally. 1: as fast as straight on, 0: as on the console", 0, 0, 0 },
     { "picture", "glow", "TMX_GLOW", "1", "only with effects = gpu. 0: no glow around bright things", 0, 0, 0 },
     { "picture", "draw_distance", "TMX_DRAW_DISTANCE", "100", "how far away things are drawn, and drawn finely, in percent. 100: as on the console. More work for the processor. One of: 100, 150, 200", 3, 0, 0 },
     { "picture", "distance_blur", "TMX_DISTANCE_BLUR", "1", "only with effects = gpu. 0: far things stay sharp", 0, 0, 0 },
     { "picture", "fps", "TMX_FPS", "30", "pictures a second, the speed of the game stays the same: 30 (as on the console), 60, 120, any other whole number up to 240, display, unlimited", 5, 30, 240 },
     { "picture", "even_pace", "TMX_EVEN_PACE", "2", "above 30 pictures a second each picture is shown at its moment, so cars and camera move evenly. 2: only with vsync = 0. 1: with vsync = 1 too, if the screen has a variable rate; not tested yet. 0: never, each picture as soon as it is ready", 1, 0, 2 },
-    { "picture", "scale", "TMX_SCALE", "1", "internal resolution, in parts of the resolution. Below 1 only the 3D scene is drawn smaller and brought up again, signs and menus stay sharp: for weak graphics cards. Above 1 everything is drawn larger and scaled down: finer, smoother edges. 0.25 = 25 %, 1 = 100 %, 2 = 200 %. 0.25 to 2; more, in an older file, counts as 2", 1, 0.25, 4 },
+    { "picture", "scale", "TMX_SCALE", "1", "internal resolution, in parts of the resolution. Below 1 only the 3D scene is drawn smaller and brought up again, signs and menus stay sharp: for weak graphics cards. Above 1 everything is drawn larger and scaled down: finer, smoother edges. 0.25 = 25 %, 1 = 100 %, 2 = 200 %. 0.25 to 4; what is too much for the graphics card counts as the most that it can do", 1, 0.25, 4 },
     { "picture", "upscaling", "TMX_UPSCALING", "off", "the 3D scene is drawn smaller, and the program of a maker of graphics cards makes the large picture out of it and of the pictures before: less work for the graphics card, and smooth edges. The internal resolution and `edges` do not count then. fsr3 is built in; the others need the maker's files in user/upscalers, and without them fsr3 runs. One of: off, fsr3, fsr4, dlss, xess", 3, 0, 0 },
     { "picture", "upscaling_quality", "TMX_UPSCALING_QUALITY", "quality", "how much smaller the scene is drawn, with the maker's own names. native: not smaller, only smoothed. One of: native, ultra_quality_plus, ultra_quality, quality, balanced, performance, ultra_performance", 3, 0, 0 },
     { "picture", "dlss_preset", "TMX_DLSS_PRESET", "default", "only with upscaling = dlss: which of NVIDIA's models makes the picture. default: the one that NVIDIA has chosen for each quality. One of: default, j, k, l, m", 3, 0, 0 },
@@ -121,6 +122,7 @@ std::vector<std::string> settings_apply(const std::string& text, bool to_environ
         if (to_environment && !getenv(s->variable)) _putenv_s(s->variable, v.c_str());
     } return wrong;
 }
+std::string settings_told() { std::string o; for (auto& s : kSettings) { const char* own = game.standard ? game.standard(s.part, s.name) : nullptr; o += "o " + std::string(s.variable) + "=" + (own && fits(s, own) ? own : s.otherwise) + "\n"; } return o; }      // measure.cpp
 std::string settings_defaults() { return defaults(); }
 // The first version of this file had a part [mouse], and under [keys] a line for each button of the console's controller with the keys that pressed it. Those names still exist, for single buttons beside the actions, so
 // read as today's file it would put two jobs on one key. Its keys are therefore left behind, and everything else is taken over into a new file. "" = it is not one of those

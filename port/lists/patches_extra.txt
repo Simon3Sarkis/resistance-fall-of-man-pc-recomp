@@ -148,3 +148,7 @@ EB674 38600003 instead ALWAYS ; src/game.cpp, job_spus()     [D7F48, 80/80]
 2EB47C C00B0044 instead ALWAYS ; f0
 DAFD8 C01F0070 first ALWAYS ; the falling snow: streaks of 1/30 s, src/snow.cpp
 41888 2FA30000 2FA10000 ALWAYS ; r1 instead of r3, so never 0: at the start the update's renewed campaign program (new_game.self) is not there, and the campaign is the disc's. Without this an empty error message stood over the menu (text 1144 came from the maker's server)
+2FEBAC 60000000 first FPS ; the player in the air: f1 = what gravity takes off the speed in this picture (src/game.cpp, fall)
+2FF02C 60000000 first FPS ; the same, another state
+2FE0C0 60000000 first FPS ; the same, the picture in which the jump begins
+2FC8AC 60000000 first FPS ; the way of this picture is worked out: as on the console, where a jump is 10 cm lower than with small steps

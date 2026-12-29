@@ -1,6 +1,6 @@
 """My Game (2006) for the general Linux setup (kit: linux_setup). Everything that is this game and no other: what the player's files have to look like, and the steps from them to the game's own code. The steps are those of build/made/prepare.txt (Windows)."""
 from words import _
-TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.2'
+TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.3'; SAME_DISCS = ('BCUS98107',)      # the USA disc: the same two programs
 PAGE = 'Simon3Sarkis/resistance-fall-of-man-pc-recomp'                 # the public page with the releases: "Check for updates" looks there
 CODE = 'tmx_code.so'                                                   # the player's half: the game's own two programs, translated and compiled here
 EDITION = 'My Game, European edition (BCES00001)'; SOUNDS_LIKE = ('resistancefallofman',)
@@ -16,7 +16,7 @@ UPDATE = None; UPDATE_SAMPLE = (); PACKAGES = ()                       # the dis
 PARCELS = dict(
     rpcs3=[dict(what='RPCS3', source='github.com/RPCS3', url='https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-127867be7ace3eb40b2bdc0ac0b2e75bfedce18b/rpcs3-v0.0.44-20783-127867be_linux64.AppImage', file='rpcs3-v0.0.44-20783-127867be_linux64.AppImage', bytes=84066152, sha256='4f06dfa1f02b917ae09d19a48ac579365557a4ceb43eb1918f6bb71f6b9d8f89')],
     system=[dict(what='PS3 system software 4.93', source='playstation.net', url='http://dus01.ps3.update.playstation.net/update/ps3/image/us/2026_0318_a2b60b6ac1d2e49e230144345616927c/PS3UPDAT.PUP', file='PS3UPDAT.PUP', bytes=206197916, sha256='158471fd834f8ea8036136b6aab43cd86c7ba73d79ca30e0af3c0fe0001cf365')], update=[])
-def WHAT_TO_BRING(): return _('It is the European edition, BCES00001: a decrypted disc image (.iso), or a folder with PS3_GAME in it.')
+def WHAT_TO_BRING(): return _('It is the European edition, BCES00001, or the USA edition, BCUS98107: a decrypted disc image (.iso), or a folder with PS3_GAME in it.')
 def UPDATE_HELP(): return ''
 # What the player may bring besides, all of it theirs: the two map packs, their licence files and the updated menus' program that can play them (game.txt, [extra]). As a version of its own: only that program and its lists are others
 PACKS = '1.00 with the map packs'

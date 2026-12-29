@@ -1,6 +1,7 @@
 // Test of felt.h without a device: sounds made here go through the whole way (sound_begins .. Felt::write, Felt::now), and what comes out is measured
 #include "input_inner.h"
 #include "felt.h"
+#include "felt_mp3.h"
 #include <cstdio>
 #include <vector>
 using namespace tmx::input; static int bad; static void check(bool ok, const char* what) { printf("%s %s\n", ok ? "good" : "BAD ", what); bad += !ok; }
@@ -34,5 +35,10 @@ int main() {
     { std::vector<uint8_t> other(deep.size()); for (size_t i = 0; i < other.size(); i++) other[i] = (uint8_t)(i * 7919 >> 3); Felt f; f.quiet(); begin(12, other, .2f, .2f, 0xFFFF); auto o = play(f, .5); bool fine = true; for (float x : o) fine &= std::isfinite(x); check(fine, "a sound that is only noise and a wrong place to go on: no crash, no wrong numbers"); }
     { begin(60, deep, .2f, .2f); begin(61, deep, .2f, .2f); Felt f; auto o = play(f, .3); check(power(o, 0, 0, .3) == 0, "a controller that has just come does not get what began before it"); begin(62, deep, .2f, .2f); o = play(f, .2); check(power(o, 0, 0, .1) > .1f, "and what comes after it, it does"); }
     { Felt f, g; f.quiet(); g.quiet(); f.of(0); g.of(1); begin(63, crack, .1f, .1f); sound_mine(63, 1, 1u << 0); auto a = play(f, .05), b = play(g, .05); check(power(a, 0, 0, .03) > 1.7f * power(b, 0, 0, .03) && power(b, 0, 0, .03) > 0, "two players: the shot is the first one's, for the second it belongs to the world"); }
+    { auto mp3 = [](int v, const auto& b, float loud, bool round = false, float mine = 0) { sound_begins_mp3(v, b, sizeof b, round, 16000, 1, loud, loud, mine); };
+      { Felt f; f.quiet(); mp3(70, deep_mp3, .2f); auto o = play(f, 1.2); check(power(o, 0, 0, .1) > .15f && power(o, 0, .4, .5) < power(o, 0, 0, .1) * .3f && power(o, 0, .8, 1.2) == 0, "MP3: a deep blow is strong at once, fades and ends"); }
+      { Felt f; f.quiet(); mp3(71, hum_mp3, .2f, true); auto o = play(f, 3); check(power(o, 0, 2, 3) > .02f, "MP3: a machine goes on"); sound_ends(71); auto e = play(f, .4); check(power(e, 0, .2, .4) < .002f, "MP3: and ends when it is told to"); }
+      { Felt f, g; f.quiet(); mp3(72, deep_mp3, .05f); auto a = play(f, .05); g.quiet(); mp3(73, deep_mp3, .05f, false, 1); auto b = play(g, .05); check(power(b, 0, 0, .05) > 1.3f * power(a, 0, 0, .05), "MP3: the player's own is stronger"); }
+      { bool fine = true; for (int k = 0; k < 60; k++) { std::vector<uint8_t> x(deep_mp3, deep_mp3 + sizeof deep_mp3 - k * 20 % (int)sizeof deep_mp3); for (size_t i = k; i < x.size(); i += 7 + k) x[i] = (uint8_t)(i * 7919 >> 3); Felt f; f.quiet(); sound_begins_mp3(74, x.data(), (uint32_t)x.size(), k & 1, 16000, 1, .2f, .2f); for (float y : play(f, .2)) { if (!std::isfinite(y) || std::fabs(y) > 4) { if (fine) printf("     sound %d gives %g\n", k, y); fine = false; } } } check(fine, "MP3: damaged and cut sounds: no crash, no wrong numbers"); } }      // haptics.h keeps the sum within 1
     printf("%d wrong\n", bad); return bad != 0;
 }

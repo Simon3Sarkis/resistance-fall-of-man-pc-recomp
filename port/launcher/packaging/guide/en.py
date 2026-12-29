@@ -21,7 +21,7 @@ COVER = '''<section class="cover"><img src="{icon}"><h1>My Game</h1><div class="
 PAGES = [
  dict(title='What you need', lead='Four things. The setup recognises all of them by itself, whatever their names are.', html='''<div class="cards">
   <div class="card"><small>needed</small><h3>This download</h3><p>The zip file with the program in it. No game is inside: the PC version is made on your PC, from your copy.</p></div>
-  <div class="card"><small>needed</small><h3>Your own copy of the game</h3><p>My Game (2006) for PlayStation 3, the <b>European disc</b> with the number BCES00001. Decrypted: an <b>.iso</b> file, or a <b>folder</b> with PS3_GAME in it. Not the edition from the PlayStation Store. This guide does not say where to download games.</p></div>
+  <div class="card"><small>needed</small><h3>Your own copy of the game</h3><p>My Game (2006) for PlayStation 3, the <b>European disc</b> (BCES00001) or the <b>USA disc</b> (BCUS98107). Decrypted: an <b>.iso</b> file, or a <b>folder</b> with PS3_GAME in it. Not the edition from the PlayStation Store. This guide does not say where to download games.</p></div>
   <div class="card"><small>needed</small><h3>RPCS3</h3><p>A free program from <b>rpcs3.net</b>. The game's program on your disc is encrypted; RPCS3 decrypts it on your PC, once. The file as you download it (.7z) is enough. You do not have to open it.</p></div>
   <div class="card"><small>needed</small><h3>PS3 system software</h3><p>A free file from Sony: on <b>playstation.com</b>, look for "PS3 system software update". It is called <b>PS3UPDAT.PUP</b>. If your RPCS3 has it installed already, you do not need the file.</p></div>
   <div class="card"><small>your PC</small><h3>Windows 10 or 11, 64 bit</h3><p>A processor with AVX2 (Intel from 2013, AMD from 2015), 8 GB of memory and a graphics card with Vulkan 1.3.</p></div>
@@ -57,7 +57,7 @@ PAGES = [
  dict(title='When something fails', lead='The window says what is wrong. Here is what the messages mean and what helps.', picture='setup_encrypted.png', marks=[(7, 28.3, 'The line with the red sign has the message.')], points=['**This disc image is encrypted.** You have a copy of a disc, but nobody can read what is inside. The program that made the copy can usually save it decrypted too. This program cannot do that for you: it has no keys.', 'Nothing in your files was changed. Put the right copy into the folder and press **Look again**.']),
  dict(title='What the messages mean', table=[
   ('My Game was not found here.', 'Is your copy in this folder? A game in a zip, rar or 7z file has to be unpacked first. Then press **Look again**.'),
-  ('This is another edition of My Game', 'Only the European disc works, BCES00001. Discs of other regions and the edition from the PlayStation Store have another program inside.'),
+  ('This is another edition of My Game', 'The European disc (BCES00001) and the USA disc (BCUS98107) work. Discs of other regions and the edition from the PlayStation Store have another program inside.'),
   ('The disc image ends too early: it is not complete.', 'The file was not copied to its end. Copy your disc again.'),
   ('RPCS3 was not found. / PS3UPDAT.PUP was not found.', 'Press **Get what is missing**, or put the file into the folder and press **Look again**.'),
   ('... is not complete: 15 MB of 35 MB are there.', 'A download that broke off. Delete the file and get it again.'),
@@ -74,7 +74,7 @@ PAGES = [
   ('3. Send both', either('To the person who gave you this version. Do it soon after the fault: the last starts of the game are in the report.', 'On its page on GitHub (README.txt names it): "Issues", "New issue", and pull the file into it. Do it soon after the fault: the last starts of the game are in the report.'))], note=either('**What we would like to know:** Did the setup find everything, and how long did it take? Wrong pictures, missing sound, stutter, places where the game does not go on? Do the signs on the screen fit your controller?', '**Look there first:** perhaps somebody has written about it already, and it is cured in a newer version.'),
   html='<div class="box warn" style="margin-top:4mm"><b>Never send anything else out of the folder <code>recompdata</code>:</b> it holds parts of the game.</div>'),
  dict(title='Good to know', table=[
-  ('Not there yet', 'Play over the internet, the edition for the USA. Matches and split screen have been tried much less than the campaign.'),
+  ('Not there yet', 'Play over the internet. Matches and split screen have been tried much less than the campaign.'),
   ('Where is the game?', 'Normally in `%LOCALAPPDATA%\\Programs\\My Game`. Type that into the address line of a folder. The window of the setup shows the place.'),
   ('Where are my saved games?', 'In `recompdata\\user` there. That is the folder to keep when you move to another PC. Copies of earlier days are in `older saves`.'),
   ('How do I remove it?', 'Delete the folder of the game and the shortcuts. Your saved games are in it (`recompdata\\user`): copy that folder first if you want to keep them. There are no entries in Windows and no services.'),

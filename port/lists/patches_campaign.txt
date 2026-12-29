@@ -211,3 +211,7 @@ D7F48 38600003 instead ALWAYS ; src/game.cpp, job_spus()
 29B500 C0090044 instead ALWAYS ; f0
 29B518 C00B0044 instead ALWAYS ; f0
 C7AAC C01F0070 first ALWAYS ; the falling snow: streaks of 1/30 s, src/snow.cpp
+2ABD6C 60000000 first FPS ; the player in the air: f1 = what gravity takes off the speed in this picture (src/game.cpp, fall)
+2AC020 60000000 first FPS ; the same, another state
+2ABAF4 60000000 first FPS ; the same, the picture in which the jump begins
+2AA98C 60000000 first FPS ; the way of this picture is worked out: as on the console, where a jump is 10 cm lower than with small steps

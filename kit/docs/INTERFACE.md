@@ -55,6 +55,7 @@ A list that is named has to be there, else every script stops.
 | `edition` | 1 | "the edition for ...", for the texts of the setup |
 | `edition_short` | 1 | the same in two words |
 | `what_to_bring` | 1 | what the player needs, one line |
+| `same_disc` | any | the title id of another region's disc with the very same programs: taken like `title_id`, and the game is told `title_id` |
 | `other_edition` | any | a disc with another title id whose title holds these words is called another edition, not another game |
 | `sounds_like` | 0..1 | words of small letters and digits. A file that cannot be looked into (an archive) is noticed if its name holds one of them; blanks, `_`, `-` and dots are left out before that |
 | `profile` | 0..1 | list: how often each part of the translated program runs, from `llvm-profdata merge --function=NAMES` of runs with a build that counts (`TMX_FLAGS_MORE`, `TMX_PROFILE`). The compiler on the player's PC uses it. Names of functions and numbers, no code |
@@ -145,6 +146,7 @@ Optional for the player: without it the game is installed as always. With it ano
 | `longest_name` | 1 | letters of the longest path on the disc: the setup refuses a folder that is too deep |
 | `names` | 0 | a list with "BYTES PATH" for every file of the disc. Programs that copy discs cut long names or put `_` for a dot; with the list the setup gives them their true ones, also in an installation of an earlier version, and says how many files are missing. A file that some copies have in pieces is left out |
 | `sample` | any | length and path of a file that every good copy has |
+| `split_sample` | any | the same for a file above 4 GB: whole, or cut for a FAT drive into pieces of 1 GB, `NAME.66600`, `NAME.66601`, ..., the last one with the rest |
 
 #### [pictures]
 
@@ -202,6 +204,7 @@ Files, the system, the network:
 | Name | When, on which thread | Notes |
 |---|---|---|
 | `file` | every time a path of the console is looked up for reading (open, state of a file, `PARAM.SFO` of a data folder ...), on the thread that asks | `host` may be changed to another file. Not called for writing. It is called often, so it has to be quick |
+| `view` | a file of the disc is opened for reading, or its size is asked, for the first time; on the thread that asks. Once for each file, the answer is kept | what the game reads instead: the file with changes that are made in memory (`FileView`), of another size if need be. `file` reads the player's own, which is never written; it may only be used while the call lasts, and `read` is handed one of its own. nullptr: the file as it is |
 | `damage` | a table, not a function; `damage_count` says how long it is. Read when a file is opened for reading | 16 bytes at a place that are damaged in some copies, and the right ones. Mended only if the damaged ones stand there exactly |
 | `network_started` | `sceNp2Init` has just done its work, on the thread of the game that called it | the lock of the network library is held: call nothing of it |
 | `language` | the first time the game asks for a setting of the system, on that thread. Once: the answer is kept | the console's number, 1 = English. Without it: 1 |
@@ -227,6 +230,7 @@ Pictures:
 | `reader_leaves` | every `cellGcmAddressToOffset`, on the calling thread | true: this call comes when the game is about to overwrite the jump at which the reader of the queue waits; the reader goes on first |
 | `card_start` | the renderer has started, on the thread "graphics" | not in a run without drawing |
 | `card_stop` | the card is idle and is about to be given back, on the thread that ends the renderer: "graphics" | |
+| `vertex_program` | a draw comes after other words of a vertex program were sent; on "graphics". Often, so quickly | the steps of another program are written to `to`, and it is used from its first place on; the answer is how many. 0: the program that was sent. The answer may change at any time. Such programs are not in the list of `states`: they are learned in play |
 | `scaled_copy` | before every scaled copy of the graphics chip, on "graphics" | true: the game has done the copy itself |
 | `flat` | every draw, on "graphics" | the part of the width it takes and where it begins (0 to 1), for signs in a picture wider than 16:9; `alone`: it is a film or the like, what is beside it becomes black. Without it, or with 1 and 0, nothing changes |
 | `standard` | when the first `user/settings.ini` is written, for every setting of the kit's table | the value that this game wants there; nullptr, or one that the setting does not take: the kit's |
@@ -246,6 +250,7 @@ Players. A port is a controller of the console, 0 to 6:
 | `happens` | from the thread of the devices, about a hundred times a second while the option `haptics` is on full | what is happening to this player now (`input::Happens`, haptics.h): engine, ground, turbo from 0 to 1, and counters of shots and blows that only grow. Without it "Full" is as "Vibration" |
 | `in_play` | from a thread of `pause_self.cpp`, every 10 ms while the window is behind or the controller is gone | only together. `in_play`: one player of this PC is in the middle of the game and its clock runs; `paused`: the game's own pause is on. Then the game stands still while a reason lasts. Without them START is pressed once, if `where` says that somebody plays |
 | `paused` | the same | see `in_play` |
+| `clock` | only while a speed run is measured (`TMX_MEASURE`), with every picture, on the thread that hands the picture over: only read a number | the game's own time in seconds: the sum of the steps it really took. It stands in a pause and may jump at a new level. `tools/speed.py` compares it with the real time: a game that runs too fast or too slowly does not count |
 
 `first_port`, `where`, `scheme`, `in_match` read the game's memory while the game changes it. They must stand any value they find.
 

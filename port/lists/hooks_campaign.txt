@@ -19,3 +19,4 @@ D37B0 ; chooses table and places for 5.1 and 7.1: src/game.cpp, speakers()
 5210AC ; an effect of the game begins to play (r3: its voice): src/sounds_felt.cpp
 521128 ; it is let go
 521194 ; it stops
+2E3030 ; moves a thrown thing (grenades) for one picture: src/game.cpp, thrown()
