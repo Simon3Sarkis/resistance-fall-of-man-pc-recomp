@@ -1,4 +1,4 @@
-My Game - PC version 1.0.1
+My Game - PC version 1.0.2
 ==========================================
 
 The PlayStation 3 game My Game (2006) as a PC program. It is made on your PC, once, from your own copy
@@ -16,7 +16,7 @@ What is in it
 - The 44 skill points of the game count as achievements: a message when you earn one, a list in PC SETTINGS, SKILL POINTS.
 - Upscaling: FSR 3 is built in. DLSS, FSR 4 (Beta) and XeSS are downloaded from their makers when you want them: PC SETTINGS,
   GRAPHICS, UPSCALING DOWNLOADS.
-- Photo mode (F3). Surround sound, 5.1 and 7.1, the game's own mix.
+- Photo mode (F3). Surround sound, 5.1 and 7.1, the game's own mix. If speech is missing: PC SETTINGS, SOUND, Speakers, Stereo.
 - The two map packs, if you own them: Westmoreland, Camborne, Bracknell and Axbridge, in MULTIPLAYER, OFFLINE GAME, CREATE
   GAME, "Map" (behind Thames; one press to the left gets you there). See "Installing". The download holds none of it.
 - "Check for updates" (PC SETTINGS, SYSTEM) shows what is new and installs it.
@@ -26,7 +26,8 @@ What is known
 - Long stairs are climbed a little faster at high frame rates (2.3 instead of 2.8 seconds).
 - Not there: play over the internet, the edition for the USA.
 - Matches and split screen have been tried much less than the campaign.
-- The page CONTROLS in the game still shows a PlayStation controller. The real keys: Configuration, KEYS and BUTTONS.
+- The page CONTROLS in the game still shows the controller of the PS3 with its original buttons. The real ones:
+  Configuration, KEYS and BUTTONS.
 - Split screen stays 16:9, and there is no pointer in the menu of a match: a swipe of the mouse chooses.
 - FSR 4 has not run on a real Radeon yet. HDR was only measured, not seen on an HDR display.
 - Tried on Windows 11 with a GeForce RTX 4090, and on a Steam Deck. Radeon, Intel and older PCs are news to us.
@@ -68,9 +69,13 @@ Playing
 - Settings: "My Game Configuration" (Start menu, or beside the game), before you start the game. While it
   runs, nothing is saved there. In the game: OPTIONS, PC SETTINGS.
 - No picture, or a wrong one, after a change? Close the game, start the Configuration, RESTORE DEFAULTS, SAVE.
-- Keys: W A S D walk, the mouse looks, left button fires, right button zooms, E use or strike, R reload, G grenade, Space
-  jump, Ctrl crouch, Q or the wheel choose a weapon, Esc pause. All can be changed. Controllers work by themselves; what
-  you used last leads, and the game shows its buttons.
+- Keys: W A S D walk, the mouse looks, left button fires, right button zooms (while you hold it; if you
+  played 1.0.0 or 1.0.1: press on, press off, see PC SETTINGS, CONTROLS, Zoom), E use or strike, R
+  reload, G grenade, Space jump, Ctrl crouch, Q or the wheel choose a weapon, Esc pause. All can be changed. Controllers
+  work by themselves; what you used last leads, and the game shows its buttons.
+- Controllers: R2 fires, L2 aims as long as you hold it, R3 strikes, L3 crouches (press again to stand up), R1 chooses a
+  weapon, L1 second fire, triangle uses, circle throws a grenade. PC SETTINGS, CONTROLS, "Button layout: Original" brings
+  the buttons of the PS3 back. Who had version 1.0.1 or older keeps the old buttons until they choose "Modern" there.
 - F3 opens the photo mode while you play: the game stands still, the camera is free. Pictures go into your folder Pictures,
   "My Game".
 - F2 shows the frame rate: first as one small line in the game's own letters

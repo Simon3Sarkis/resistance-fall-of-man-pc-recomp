@@ -25,16 +25,20 @@ constexpr Sheet kSheets[2] = {                                        // content
 constexpr Input kButton[SIGNS] = { input::CIRCLE, input::SQUARE, input::CROSS, input::TRIANGLE, input::SELECT, input::START, input::L1, input::L2, input::L3, input::INPUTS, input::R1, input::R2, input::R3, input::INPUTS, input::UP, input::DOWN, input::LEFT, input::RIGHT };
 u64 content_of(const u8* b) { u64 h = 0xCBF29CE484222325ull; for (size_t i = 0; i < (size_t)W * H; i += 8) { u64 v; memcpy(&v, b + i, 8); h = (h ^ v) * 0x100000001B3ull; } return h; }
 // ---- what is to be shown
-struct Look { input::Pictures set = input::PLAYSTATION; std::array<int, SIGNS> key{}; std::array<int, 4> left{}, right{}; std::array<std::string, SIGNS> name; bool operator==(const Look&) const = default; };
-Look look_of(input::Pictures set) {
-    Look l; l.set = set; if (l.set == input::PLAYSTATION) return l;
-    if (l.set != input::KEYBOARD) { for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS) l.name[(size_t)i] = input::label(l.set, kButton[i]); return l; }
+constexpr std::array<int, SIGNS> kInPlace = [] { std::array<int, SIGNS> a{}; for (int i = 0; i < SIGNS; i++) a[(size_t)i] = i; return a; }();
+int sign_of(Input b) { for (int i = 0; i < SIGNS; i++) if (kButton[i] == b && b != input::INPUTS) return i; return -1; }
+struct Look { input::Pictures set = input::PLAYSTATION; std::array<int, SIGNS> key{}; std::array<int, 4> left{}, right{}; std::array<std::string, SIGNS> name; std::array<int, SIGNS> at = kInPlace;      // at: whose sign stands there, when the player has given a job to another button (SIGNS + n: a button the game has no sign for)
+    bool moved() const { return at != kInPlace; } bool operator==(const Look&) const = default; };
+Look look_of(input::Pictures set, u32 port = 0) {
+    Look l; l.set = set; if (l.set != input::KEYBOARD) { const bool menu = game.where && game.where(port) == input::IN_MENU, drives = input::seat_of(port) == input::DRIVES;      // there the buttons keep their standard jobs (kit, menu_buttons)
+        for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS) { const int k = sign_of(input::stands_on(kButton[i], menu || drives)), c = input::pad_code(kButton[i], menu || drives) - input::PAD_CODE; l.at[(size_t)i] = k >= 0 ? k : c >= 0 && c < 32 ? SIGNS + c : i; } } if (l.set == input::PLAYSTATION) return l;
+    if (l.set != input::KEYBOARD) { for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS && l.at[(size_t)i] < SIGNS) l.name[(size_t)i] = input::label(l.set, kButton[l.at[(size_t)i]]); return l; }
     for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS) l.key[(size_t)i] = input::prompt_key(kButton[i]);
     const Input a[4] = { input::LY_MINUS, input::LX_MINUS, input::LY_PLUS, input::LX_PLUS }; for (size_t i = 0; i < 4; i++) l.left[i] = input::prompt_key(a[i]); return l;
 }
 // In split screen everybody sees the signs of their own device (the lead, 27 December 2026). A sign is a rectangle of its own, in points of 1280 x 720, so its first corner says in whose part of the picture it stands: two players have the left and the right half, three and four the quarters
 std::atomic<u32> players{ 1 };
-std::vector<Look> looks_now() { const u32 n = players; if (n < 2) return { look_of(input::pictures()) }; std::vector<Look> v; for (u32 p = 0; p < n; p++) v.push_back(look_of(input::pictures(p))); return v; }
+std::vector<Look> looks_now() { const u32 n = players; if (n < 2) return { look_of(input::pictures()) }; std::vector<Look> v; for (u32 p = 0; p < n; p++) v.push_back(look_of(input::pictures(p), p)); return v; }
 u32 whose(const gpu::State& st, const gpu::TextureInfo& i) {
     if (i.width != W || i.height != H || i.chip_format != 0x88) return 0; const u32 n = players, at = st(0x1680); if ((st(0x1740) & 0xFF) != 0x22 || !st.memory) return 0; u32 v[2]; if (!st.memory->read(at >> 31 ? gpu::MAIN : gpu::LOCAL, (at & 0x7FFFFFFF) + st(0x1738), v, 8)) return 0;
     const float x = std::bit_cast<float>(_byteswap_ulong(v[0])), y = std::bit_cast<float>(_byteswap_ulong(v[1])); const u32 k = (x >= 640) + (n > 2 && y >= 360 ? 2 : 0); return k < n ? k : 0;
@@ -87,14 +91,21 @@ void cap(Paper& p, float x, float y, float w, float h, int key) {     // a key, 
     if (key == VK_BACK) return arrow(-1, 0); const std::wstring n = short_name(key); p.text(n, x, y, w - h * 0.17f, n.size() < 2 ? h * 0.54f : h * 0.47f, kInk);
 }
 void disc(Paper& p, float x, float y, float d) { p.round(x - d / 2, y - d / 2, x + d / 2, y + d / 2, d / 2, kDark); }
+void other_sign(Paper& p, int code, const Place& at) {                 // what only newer controllers have
+    const float x = ((float)at.x + (float)at.w / 2) * K, y = ((float)at.y + (float)at.h / 2) * K, w = (float)at.w * K, h = (float)std::min(at.h, 34) * K - 2;
+    static const std::pair<int, const wchar_t*> k[] = { { 5, L"HOME" }, { 15, L"SHARE" }, { 16, L"P1" }, { 17, L"P2" }, { 18, L"P3" }, { 19, L"P4" }, { 20, L"TOUCH" } }; std::wstring t = L"?"; for (auto& [c, n] : k) if (c == code) t = n;
+    p.round(x - w / 2, y - h / 2, x + w / 2, y + h / 2, h * 0.2f, kDark); p.ring(x - w / 2, y - h / 2, x + w / 2, y + h / 2, h * 0.2f, h * 0.04f, kEdge); p.text(t, x, y, w * 0.86f, h * 0.54f, kInk);
+}
 void sign(Paper& p, int i, const Place& at, const Look& l) {
+    if (l.set != input::KEYBOARD && l.at[(size_t)i] >= SIGNS) return other_sign(p, l.at[(size_t)i] - SIGNS, at);
     const float x = ((float)at.x + (float)at.w / 2) * K, y = ((float)at.y + (float)at.h / 2) * K, w = (float)at.w * K, h = (float)at.h * K - 2; const size_t n = (size_t)i;
     if (l.set == input::KEYBOARD) {
         if (i == S_LEFT_STICK) { const float s = h * 0.47f; const float dx[4] = { 0, -s * 1.02f, 0, s * 1.02f }, dy[4] = { -s * 0.52f, s * 0.52f, s * 0.52f, s * 0.52f }; const float q = std::min(s, w / 3.12f); for (size_t k = 0; k < 4; k++) cap(p, x + dx[k] * q / s, y + dy[k], q, s * 0.98f, l.left[k]); return; }
         if (i == S_RIGHT_STICK) return mouse(p, x, y, h * 0.62f, 0, true);
         const std::wstring t = short_name(l.key[n]); const bool one = t.size() < 2 || l.key[n] == VK_RETURN || (l.key[n] >= VK_LEFT && l.key[n] <= VK_DOWN); return cap(p, x, y, one ? std::min(w, h) : std::min(w, h * (0.62f + 0.3f * (float)t.size())), h, l.key[n]);
     }
-    const std::string& name = l.name[n]; std::wstring t(name.begin(), name.end());
+    const std::string& name = l.name[n]; i = l.at[n]; std::wstring t(name.begin(), name.end());
+    if (i >= S_UP) { disc(p, x, y, h); return p.head(x + (i == S_LEFT ? -h : i == S_RIGHT ? h : 0) * 0.28f, y + (i == S_UP ? -h : i == S_DOWN ? h : 0) * 0.28f, i == S_LEFT ? -1.f : i == S_RIGHT ? 1.f : 0.f, i == S_UP ? -1.f : i == S_DOWN ? 1.f : 0.f, h * 0.5f, kInk); }
     if (i <= S_TRIANGLE) { disc(p, x, y, h); u32 c = kInk; if (l.set == input::XBOX) c = name == "A" ? 0x6CC24A : name == "B" ? 0xF0503C : name == "X" ? 0x4C9BE8 : 0xF5C518; return p.text(t, x, y, h * 0.7f, h * 0.56f, c); }
     if (i == S_START || i == S_SELECT) {
         const float d = h * 0.92f, a = d * 0.24f, b = d * 0.09f; disc(p, x, y, d); if (l.set == input::NINTENDO) { p.stroke(x - a, y, x + a, y, b * 1.2f, kInk); if (i == S_START) p.stroke(x, y - a, x, y + a, b * 1.2f, kInk); return; }
@@ -102,7 +113,7 @@ void sign(Paper& p, int i, const Place& at, const Look& l) {
     if (i == S_L3 || i == S_R3) { if (t.size() > 3) t = i == S_L3 ? L"LS" : L"RS"; disc(p, x, y, h); p.ring(x - h / 2, y - h / 2, x + h / 2, y + h / 2, h / 2, h * 0.05f, kEdge); return p.text(t, x, y, h * 0.62f, h * 0.4f, kInk); }
     p.round(x - w / 2, y - h / 2, x + w / 2, y + h / 2, h * 0.2f, kDark); p.ring(x - w / 2, y - h / 2, x + w / 2, y + h / 2, h * 0.2f, h * 0.04f, kEdge); p.text(t, x, y, w * 0.8f, h * 0.54f, kInk);
 }
-bool keeps(int i, const Look& l) { return l.set != input::KEYBOARD ? i == S_LEFT_STICK || i == S_RIGHT_STICK || i >= S_UP : kButton[i] != input::INPUTS && !l.key[(size_t)i]; }      // the game's own stays: sticks and cross of other controllers, and a button that no key does
+bool keeps(int i, const Look& l) { return l.set != input::KEYBOARD ? i == S_LEFT_STICK || i == S_RIGHT_STICK || (i >= S_UP && l.at[(size_t)i] == i) : kButton[i] != input::INPUTS && !l.key[(size_t)i]; }      // the game's own stays: sticks and cross of other controllers, and a button that no key does
 // ---- the game's picture, larger
 std::vector<u32> unpacked(const u8* b) {                              // DXT5
     std::vector<u32> o((size_t)W * H); for (int by = 0; by < H / 4; by++) for (int bx = 0; bx < W / 4; bx++, b += 16) {
@@ -140,6 +151,10 @@ void say_sentences(const Look& l) {
     for (auto& s : sentences) { std::string to = s.words; if (s.shake) { if (const char* w = l.set == input::KEYBOARD ? s.shake->mouse : l.set == input::XBOX ? s.shake->sticks : nullptr) { to.replace(s.cut, s.len, w); while (to.size() > s.words.size() && (to.back() == '.' || to.back() == ' ')) to.pop_back(); if (to.size() > s.words.size()) to = s.words; } }      // no longer than the game's own, or it would run into the next text
         else if (l.set != input::PLAYSTATION && !name.empty() && name.size() <= s.len) to.replace(s.cut, s.len, name); if (to == s.now) continue; char now[256] = {}; SIZE_T got = 0; if (ReadProcessMemory(GetCurrentProcess(), g + s.at, now, s.now.size() + 1, &got) && got == s.now.size() + 1 && !strcmp(now, s.now.c_str())) { memcpy(g + s.at, to.c_str(), to.size() + 1); s.now = to; } }
 }
+void copy_sign(Paper& p, const std::vector<u32>& all, const Place& from, const Place& to) {      // as large as it fits, in the middle
+    const float s = std::min({ (float)to.w / (float)from.w, (float)to.h / (float)from.h, 1.f }); constexpr int w = W * K; const float cx = ((float)to.x + (float)to.w / 2) * K, cy = ((float)to.y + (float)to.h / 2) * K, fx = ((float)from.x + (float)from.w / 2) * K, fy = ((float)from.y + (float)from.h / 2) * K;
+    for (int y = (to.y - 1) * K; y < (to.y + to.h + 1) * K; y++) for (int x = (to.x - 1) * K; x < (to.x + to.w + 1) * K; x++) { if (x < 0 || y < 0 || x >= w || y >= H * K) continue; const float u = fx + ((float)x + 0.5f - cx) / s, v = fy + ((float)y + 0.5f - cy) / s; const bool in = u >= (float)(from.x - 1) * K && u < (float)(from.x + from.w + 1) * K && v >= (float)std::max(from.y - 1, 0) * K && v < (float)(from.y + from.h + 1) * K; p.px[(size_t)y * w + x] = in ? all[(size_t)v * w + (size_t)u] : 0; }
+}
 // ---- keeping it up to date, on a thread of its own
 struct State { std::atomic<const gpu::StandIn*> now{ nullptr }; std::vector<u32> own; std::atomic<bool> there{ false }; } sheets[2];
 void keeper() {
@@ -147,8 +162,9 @@ void keeper() {
         if (looks < 12 && sentences.empty() && seconds() > next) { looks++; next = seconds() + 1.5; find_sentences(); if (!sentences.empty()) say_sentences(looks_now()[0]); }
         if (static const char* script = getenv("TMX_LETTERS"); script) { static double done = -1; double at; char n[16]; for (const char* q = script; q; q = strchr(q, ','), q = q ? q + 1 : q) if (sscanf(q, "%lf:%15[a-z]", &at, n) == 2 && at <= seconds() && at > done) { done = at; input::set("pictures", n); } }      // tests: "40:xbox,44:keyboard"
         const std::vector<Look> all = looks_now(); const Look& l = all[0]; const bool several = all.size() > 1; bool fresh = false; for (int k = 0; k < 2; k++) fresh |= sheets[k].there && !had[k]; if (!(all == wanted)) { wanted = all; if (!first) continue; } if (all == shown && !fresh) continue;      // the same for two looks: while one thing goes over to another nothing is drawn
-        const double t = seconds(); bool any = false; for (int k = 0; k < 2; k++) if (sheets[k].there) { had[k] = any = true; if (!several && l.set == input::PLAYSTATION) { sheets[k].now = nullptr; continue; }
-            auto made = [&](const Look& l) { Paper p; enlarge(sheets[k].own, p); if (l.set != input::PLAYSTATION) for (int i = 0; i < SIGNS; i++) if (!keeps(i, l)) { const Place& a = kSheets[k].at[i]; for (int y = (a.y - 1) * K; y < (a.y + a.h + 1) * K; y++) for (int x = (a.x - 1) * K; x < (a.x + a.w + 1) * K; x++) if (x >= 0 && x < W * K) p.px[(size_t)y * W * K + x] = 0; sign(p, i, a, l); }
+        const double t = seconds(); bool any = false; for (int k = 0; k < 2; k++) if (sheets[k].there) { had[k] = any = true; if (!several && l.set == input::PLAYSTATION && !l.moved()) { sheets[k].now = nullptr; continue; }
+            auto made = [&](const Look& l) { Paper p; enlarge(sheets[k].own, p); if (l.set == input::PLAYSTATION && l.moved()) { const std::vector<u32> all_ = p.px; for (int i = 0; i < SIGNS; i++) if (const int n = l.at[(size_t)i]; n != i) { const Place& a = kSheets[k].at[i]; if (n < SIGNS) copy_sign(p, all_, kSheets[k].at[n], a); else { for (int y = (a.y - 1) * K; y < (a.y + a.h + 1) * K; y++) for (int x = (a.x - 1) * K; x < (a.x + a.w + 1) * K; x++) if (x >= 0 && x < W * K) p.px[(size_t)y * W * K + x] = 0; other_sign(p, n - SIGNS, a); } } }
+            if (l.set != input::PLAYSTATION) for (int i = 0; i < SIGNS; i++) if (!keeps(i, l)) { const Place& a = kSheets[k].at[i]; for (int y = (a.y - 1) * K; y < (a.y + a.h + 1) * K; y++) for (int x = (a.x - 1) * K; x < (a.x + a.w + 1) * K; x++) if (x >= 0 && x < W * K) p.px[(size_t)y * W * K + x] = 0; sign(p, i, a, l); }
             if (const char* f = getenv("TMX_BUTTON_SHEET")) if (FILE* o = fopen((std::string(f) + std::to_string(k) + "_" + std::to_string((int)l.set) + (l.key[S_CROSS] == VK_RETURN ? "_menu" : "") + ".raw").c_str(), "wb")) { fwrite(p.px.data(), 4, p.px.size(), o); fclose(o); }      // for tests
             auto s = std::make_unique<gpu::StandIn>(); s->width = W * K; s->height = H * K; s->number = ++number; s->px = std::move(p.px); return s; };
             old.emplace_back(); auto one = made(l); for (size_t o = 1; o < all.size() && o < 4; o++) if (!(all[o] == l)) { auto s = made(all[o]); one->others[o - 1] = s.get(); old.back().push_back(std::move(s)); } sheets[k].now = one.get(); old.back().push_back(std::move(one)); }

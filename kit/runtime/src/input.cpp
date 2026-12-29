@@ -163,11 +163,12 @@ struct Player {
 };
 static bool photo_was[PORTS], photo_asked; static struct { bool taps[CODES_KEYS]; int dx, dy, wheel, x, y; } spied;      // hands()
 static Player players[PORTS]; static double aim_taken; static int keys_menu = -1, keys_were = -1;                            // the keys at the last look: in a menu, and at which place
-struct Source { const Slot* pad; bool keyboard; const bool* spent; };
+struct Source { const Slot* pad; bool keyboard; const bool* spent; Seat seat; };
 static uint8_t key_value(int code, bool wheel_open) { if (code >= CODES_KEYS || keys.spent[code] || (code == VK_LBUTTON && now() - clicks_at < 0.25)) return 0; bool wheel = code == WHEEL_UP || code == WHEEL_DOWN; return keys.down[code] || (keys.taps[code] && (!wheel || wheel_open)) ? 255 : 0; }
 static uint8_t pad_value(const Slot& s, int code) { int i = code - PAD_CODE; if (i < 0 || i >= PAD_CODES) return 0; return std::max(s.value[i], s.peak[i]); }
+static Seat (*seat_asked)(uint32_t); static int foot_job = -1, foot_code; void seats(Seat (*of)(uint32_t), Input job, int code) { Lock l; seat_asked = of; foot_job = job; foot_code = code; } Seat seat_of(uint32_t port) { return seat_asked ? seat_asked(port) : ON_FOOT; }
 static uint8_t value(Target t, const Source& s, bool wheel_open, Where w) {
-    uint8_t v = 0; if (s.keyboard && !(own && t < (int)INPUTS && w == IN_MENU)) for (int c : config.key[t]) v = std::max(v, key_value(c, wheel_open)); if (s.pad) for (int c : pad_keys(t, w == IN_MENU)) if (const int k = c - PAD_CODE; !s.spent || k < 0 || k >= PAD_CODES || !s.spent[k]) v = std::max(v, pad_value(*s.pad, c)); return v;
+    uint8_t v = 0; if (s.keyboard && !(own && t < (int)INPUTS && w == IN_MENU)) for (int c : config.key[t]) v = std::max(v, key_value(c, wheel_open)); if (s.pad) for (int c : pad_keys(t, w == IN_MENU || s.seat == DRIVES)) if (const int k = c - PAD_CODE; !(s.seat == SITS && w != IN_MENU && (int)t == foot_job && c == foot_code && pad_keys(t, false).size() > 1) && (!s.spent || k < 0 || k >= PAD_CODES || !s.spent[k])) v = std::max(v, pad_value(*s.pad, c)); return v;
 }
 
 int stick_byte(float x) { float a = std::min(std::fabs(x), 1.f); if (a < 0.004f) return 128; float v = 127.5f * (1 + std::copysign(0.2890625f + a / 1.4065934f, x)); return std::clamp((int)std::lround(v), 0, 255); }   // the game: (|v / 127.5 - 1| - 0.289) * 1.4066
@@ -180,14 +181,14 @@ static void clear_taps(Slot* s, bool keyboard) { if (s) memset(s->peak, 0, sizeo
 
 void read(uint32_t port, Pad& o) {
     rest(o); if (port >= PORTS) return; Where w = where_of(port); Scheme scheme = scheme_of(port); bool front = keys_of_a_test || in_front(); const Keys go = keys_go(); const bool here = go.port == (int)port; Lock l;
-    Slot* pad = pad_at(port); bool keyboard = here && front; if (!front && !config.background && here) clear_taps(nullptr, true);
+    Slot* pad = pad_at(port); bool keyboard = here && front; const Seat seat = seat_of(port); if (!front && !config.background && here) clear_taps(nullptr, true);
     if (paused_by_us || capturing || lesson.on) { clear_taps(pad, here); players[port] = Player{}; if (here) keys_menu = -1; return; }
-    Player& me = players[port]; double t = now(), dt = std::clamp(t - me.looked_at, 0.001, 0.1); me.looked_at = t; Source src{ pad, keyboard, me.pad_spent };
-    if (pad) { const int in = w == IN_MENU ? 2 : 1; const auto has = [](const std::vector<int>& v, int c) { return std::find(v.begin(), v.end(), c) != v.end(); }; for (int c = 0; c < PAD_CODES; c++) { bool& spent = me.pad_spent[c]; if (!pad->value[c]) spent = false; else if (me.pad_in && in != me.pad_in) for (int i = 0; i < (int)INPUTS; i++) spent |= has(pad_keys(i, true), c + PAD_CODE) != has(pad_keys(i, false), c + PAD_CODE); } me.pad_in = in; }
+    Player& me = players[port]; double t = now(), dt = std::clamp(t - me.looked_at, 0.001, 0.1); me.looked_at = t; Source src{ pad, keyboard, me.pad_spent, seat };
+    if (pad) { const int in = w == IN_MENU || seat == DRIVES ? 2 : 1; const auto has = [](const std::vector<int>& v, int c) { return std::find(v.begin(), v.end(), c) != v.end(); }; for (int c = 0; c < PAD_CODES; c++) { bool& spent = me.pad_spent[c]; if (!pad->value[c]) spent = false; else if (me.pad_in && in != me.pad_in) for (int i = 0; i < (int)INPUTS; i++) spent |= has(pad_keys(i, true), c + PAD_CODE) != has(pad_keys(i, false), c + PAD_CODE); } me.pad_in = in; }
     // Esc opens the pause menu and closes it: a key that is still held when a menu comes must not count there as well, nor one that closed it afterwards. What drives goes on after the menu
     if (int menu = w == IN_MENU; keyboard && (menu != keys_menu || (int)port != keys_were)) { if (keys_menu >= 0) { auto is = [&](Target x, int c) { return std::count(config.key[x].begin(), config.key[x].end(), c) > 0; }; for (int c = 1; c < CODES_KEYS; c++) keys.spent[c] = keys.down[c] && !keys.taps[c] && (menu || is(T_MENU_OK, c) || is(T_MENU_BACK, c) || is(T_MENU_START, c)); } keys_menu = menu; keys_were = (int)port; }
     bool open = me.wheel_gap == 0; me.wheel_gap = 0;                                          // a notch is on for one look and off for the next, so each one counts
-    auto on = [&](Target x) { return active(x, w) ? value(x, go.all || x == T_PAUSE ? src : Source{ pad, false, me.pad_spent }, open, w) : (uint8_t)0; };
+    auto on = [&](Target x) { return active(x, w) ? value(x, go.all || x == T_PAUSE ? src : Source{ pad, false, me.pad_spent, seat }, open, w) : (uint8_t)0; };
     if (const bool p = value(T_PHOTO, src, open, w) != 0; p != photo_was[port]) { photo_was[port] = p; photo_asked |= p; }
     uint8_t way[INPUTS]{}; auto press = [&](int i, uint8_t v) { if (i >= 0) way[i] = std::max(way[i], v); };
     for (int x = 0; x < TARGETS; x++) { auto tx = (Target)x; if (tx == T_LEFT || tx == T_RIGHT || tx == T_TURBO || tx == T_DASH) continue; if (uint8_t v = on(tx)) { Presses p = presses(tx, w, scheme); press(p.a, v); press(p.b, v); } }
@@ -242,7 +243,7 @@ bool take_mouse(uint32_t port, float& right, float& down) {
 }
 float mouse_zoomed(float seen) { if (!(seen > 0.001f && seen < 0.999f)) return 1; Lock l; return seen * config.mouse_zoom / 100.f; }
 static void pointer_seen(int x, int y) { spied.x = x; spied.y = y; }
-uint32_t who_holds(Input i) { const bool front = keys_of_a_test || in_front(); Lock l; uint32_t who = 0; if (i < 0 || i >= INPUTS) return 0; for (auto& s : slots) if (s.there && s.info.port >= 0 && !s.info.twin) for (int c : config.pad[i]) if (c >= 0 && c < PAD_CODES && s.value[c] > 76) who |= 1u << s.info.port; if (front && !capturing && keys_port() >= 0) for (int c : config.key[i]) if (c > 0 && c < CODES_KEYS && keys.down[c]) who |= 1u << keys_port(); return who; }
+uint32_t who_holds(Input i) { const bool front = keys_of_a_test || in_front(); Lock l; uint32_t who = 0; if (i < 0 || i >= INPUTS) return 0; for (auto& s : slots) if (s.there && s.info.port >= 0 && !s.info.twin) for (int c : config.pad[i]) if (const int k = c - PAD_CODE; k >= 0 && k < PAD_CODES && s.value[k] > 76) who |= 1u << s.info.port; if (front && !capturing && keys_port() >= 0) for (int c : config.key[i]) if (c > 0 && c < CODES_KEYS && keys.down[c]) who |= 1u << keys_port(); return who; }
 bool key_held(Target t) { const bool front = keys_of_a_test || in_front(); Lock l; if (!front || t >= TARGETS || capturing) return false; for (int c : config.key[t]) if (c > 0 && c < CODES_KEYS && keys.down[c]) return true; return false; }
 bool asked_photo() { Lock l; const bool x = photo_asked; photo_asked = false; return x; }
 void hands(Hands& o) {

@@ -49,7 +49,7 @@ An unofficial port of Resistance: Fall of Man (2006). The game's program is tran
 | **Picture** | up to 4K, any frame rate up to 240, 16:9 to 32:9, HDR (Windows), colours |
 | **Upscaling** | FSR 3 built in; DLSS, FSR 4 (Beta) and XeSS as downloads from their makers (Windows) |
 | **Field of view** | up to 120 degrees, the weapon has its own if you like |
-| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; aiming through a sight feels the same as without |
+| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without |
 | **Haptics** | the PS3 game had no vibration at all: here shots, hits and explosions are felt, made from the game's own sounds |
 | **Sound** | stereo, 5.1 or 7.1, the game's own mix |
 | **Photo mode** | F3: the game stands still, the camera flies anywhere |
@@ -96,7 +96,7 @@ There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-L
 - Long stairs are climbed a little faster above 30 FPS.
 - Matches and split screen have been tried much less than the campaign.
 - FSR 4 has not been tried on a real Radeon yet, and most tests ran on one PC and one Steam Deck.
-- The drawing on the page CONTROLS still shows a PlayStation controller.
+- The page CONTROLS of the game still shows a PlayStation 3 controller with its original buttons.
 
 ## Something is wrong?
 

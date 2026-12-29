@@ -20,7 +20,7 @@ SECTIONS = {
  'data': ('*', True, {'file': ('1', 'path'), 'sha1': ('1', 'sha1'), 'bytes': ('1', 'number'), 'from': ('1', 'from')}),
  'update': ('0', False, {'version': ('1', 'version'), 'must_have': ('*', 'sized'), 'package': ('*', 'package'), 'from_maker': ('*', 'maker')}),
  'extra': ('0', False, {'title': ('1', 'text'), 'about': ('1', 'text'), 'program': ('1', 'word'), 'sha1': ('1', 'sha1'), 'bytes': ('1', 'number'), 'hooks': ('0', 'list'), 'patches': ('0', 'list'), 'natives': ('0', 'list'), 'repairs': ('0', 'list'), 'package': ('*', 'content')}),
- 'disc': ('1', False, {'longest_name': ('1', 'number'), 'sample': ('*', 'sized')}),
+ 'disc': ('1', False, {'longest_name': ('1', 'number'), 'names': ('0', 'list'), 'sample': ('*', 'sized')}),
  'pictures': ('0', False, {'states': ('0', 'list'), 'places': ('0', 'list')}),
  'spu': ('0', False, {'sizes': ('0', 'list'), 'natives': ('0', 'list'), 'repairs': ('0', 'list'), 'not_in_picture': ('0', 'words'), 'policies_apart': ('0', 'yes')}),
  'threads': ('0', False, {'second_cache': ('0', 'words'), 'sound': ('0', 'words')}),
@@ -222,12 +222,17 @@ def recipe(g, template):
 def names_h(g):                                                        # for launcher.rc: whole texts, the resource compiler does not join pieces
     v = [int(x) if x.isdigit() else 0 for x in (g.game.version.split('.') + ['0'] * 4)[:4]]; d = lambda k, t: f'#define {k} "{t.replace(chr(34), chr(34) * 2)}"\n'
     return ('// Made from game.txt by tools/game_file.py: do not change it here\n' + f'#define GAME_NUMBERS {",".join(map(str, v))}\n' + d('GAME_TITLE', g.game.title) + d('GAME_PRODUCT', g.game.title + ' (PC port)') + d('GAME_VERSION', g.game.version) + d('GAME_PROGRAM', g.game.program) + d('GAME_PROGRAM_FILE', g.game.program + '.exe') + d('GAME_ICON', g.game.icon) + d('GAME_PAGE', g.game.page or ''))
+def disc_names(p):                                                     # [disc] names: "BYTES PATH" for every file of the disc
+    v = [l for l in p.read_text('utf8').replace('\r\n', '\n').split('\n') if l]
+    for n, l in enumerate(v, 1):
+        if not sized(l): sys.exit(f'{p}, line {n}: a length in bytes and a path is needed')
+    return v
 def make(folder='.', to=None):
     """Writes all that. Returns the game."""
     folder = Path(folder); to = Path(to) if to else folder / 'build/made'; g = of(folder); kit = Path(__file__).resolve().parents[1]
     for x, k, n in g.named():
         if not (folder / n).is_file(): sys.exit(f'game.txt, line {x.lines[k]}: {k} names {n}, but it is not there')
-    write(to / 'game_text.cpp', '// Made from game.txt by tools/game_file.py: do not change it here\nnamespace tmx { extern const char* const kGameText; const char* const kGameText =\n' + '\n'.join('    ' + c_text(l) for l in re.sub(r'(?m)(?:^|[ \t]);.*$', '', g.text.removeprefix('\ufeff').replace('\r\n', '\n')).splitlines(keepends=True)) + ';\nextern const char* const kGameLists[]; const char* const kGameLists[] = { ' + ', '.join(map(c_text, lists_text(g, folder))) + ' }; }\n')
+    write(to / 'game_text.cpp', '// Made from game.txt by tools/game_file.py: do not change it here\nnamespace tmx { extern const char* const kGameText; const char* const kGameText =\n' + '\n'.join('    ' + c_text(l) for l in re.sub(r'(?m)(?:^|[ \t]);.*$', '', g.text.removeprefix('\ufeff').replace('\r\n', '\n')).splitlines(keepends=True)) + ';\nextern const char* const kGameLists[]; const char* const kGameLists[] = { ' + ', '.join(map(c_text, lists_text(g, folder))) + ' };\nextern const char* const kDiscNames; const char* const kDiscNames =' + (''.join('\n    ' + c_text(l + '\n') for l in disc_names(folder / g.disc.names)) if g.disc.names else ' ""') + '; }\n')
     write(to / 'parts.inc', parts_inc(g)); write(to / 'spu_natives.inc', natives_inc(g, folder)); write(to / 'pictures.inc', pictures_inc(g)); write(to / 'launcher_names.h', names_h(g)); write(to / 'prepare.txt', recipe(g, (kit / 'launcher/code/prepare.txt').read_text('utf8')))
     if g.extra: write(to / 'prepare_extra.txt', recipe(of(folder).with_extra(), (kit / 'launcher/code/prepare.txt').read_text('utf8')))      # the recipe for the version of a program that the player may bring
     return g

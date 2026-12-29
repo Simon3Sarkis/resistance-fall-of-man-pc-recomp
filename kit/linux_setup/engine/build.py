@@ -55,7 +55,7 @@ class Install:
     tell(step name, share 0..1 of all, detail, seconds left or None); stop(); log(text)"""
     def __init__(self, game, bin_, to, parts, tell=lambda *a: None, stop=lambda: False, log=print, jobs=None, shaders=True, extra=None):
         self.g, self.bin, self.to, self.parts, self._tell, self.stop, self.log, self.jobs, self.shaders, self.extra = game, Path(bin_), Path(to), parts, tell, stop, log, jobs, shaders, extra
-        self.bad = set(); self.work = self.to / NEW; finish_moving(self.to); self.had = listed(self.to); self.at = 'rpcs3'; self.t0 = time.time(); self.moved = {}; self.version = game.version_of(self.use_update())
+        self.bad = set(); self.work = self.to / NEW; finish_moving(self.to); self.had = listed(self.to); self.mend_names(); self.at = 'rpcs3'; self.t0 = time.time(); self.moved = {}; self.version = game.version_of(self.use_update())
         if getattr(game, 'EXTRA', None) and (parts.get('extra') or self.has_kept()): self.version = game.EXTRA['version']      # what the player brought once stays
     # ---- what the player may bring besides (game.py: EXTRA). It lies with the player's things, for it is theirs, and an update of the port leaves it there
     def kept(self): return self.to / 'player/extra' / self.g.EXTRA['kept']
@@ -261,7 +261,7 @@ class Install:
         if (l := self.parts.get('game')):
             with self.open_disc(l) as d: return d.read(d.find(name), 1 << 30)
         return (self.to / 'data/game/disc' / name).read_bytes()
-    def open_disc(self, l): return ps3.Iso(l.at) if l.image else ps3.Folder(l.at)
+    def open_disc(self, l): d = ps3.Iso(l.at) if l.image else ps3.Folder(l.at); d.name_rightly(getattr(self.g, 'DISC_NAMES', ())); return d
     def translate(self):
         w = self.work; key = self.recipe()
         if self.is_done('translate', key, None): return
@@ -337,14 +337,24 @@ class Install:
         z, n, k = struct.unpack_from('<HHH', b, 58); s = struct.unpack_from('<Q', b, at + z * k + 24)[0]; names = {b[(i := s + struct.unpack_from('<I', b, at + z * j)[0]):b.index(b'\0', i)] for j in range(n)}
         if names & {b'.init_array', b'.ctors'}: raise No(_('Compiling the game did not work: {w}', w='.init_array'))
     # ---- the disc and the update into the installation. They are the same in every version of ours, so they go to their places at once, each under another name until it is whole
+    def mend_names(self):                                              # an installation made before the names of a copy were looked at: its files get the names of the disc, without a new copy. First of all things, so that nothing asks for a copy or looks for damage under the old names; what was stopped in the middle goes on here
+        F = self.had.get('files', {}); D = 'data/game/disc/'; r, _absent = ps3.true_names({n[len(D):]: v[0] for n, v in F.items() if n.startswith(D)}, getattr(self.g, 'DISC_NAMES', ())); done = {}
+        try:
+            for h, name in r.items():
+                a, b = self.to / D / h, self.to / D / name
+                if a.is_file() and (not b.exists() or a.samefile(b)): b.parent.mkdir(parents=True, exist_ok=True); os.rename(a, b)      # large and small letters may be one file
+                elif a.exists() or not b.is_file(): continue           # done already when the device was switched off in the middle: then only the list lacks it
+                done[D + h] = D + name
+            if done: L = {**self.had, 'files': {done.get(n, n): v for n, v in F.items()}}; write(self.to / LIST, json.dumps(L, indent=0).encode()); self.had = L; self.log(f'{len(done)} files of the disc have their right names now')
+        except OSError as e: self.log(f'the names of the disc: {type(e).__name__}: {e}')      # the next start does it
     def make_disc(self):
         self.L = {}; T = []; old = self.had.get('files', {}); u = self.update_from; l = self.parts.get('game'); disc = None
         if self.have_disc(): T += [(None, n, v) for n, v in old.items() if n.startswith('data/game/disc/')]
         else:
             d = disc = self.open_disc(l); names = [n for n in d.files if not n.startswith('PS3_UPDATE/')]
             # DISC_NEEDED: the files the game cannot do without, named. A game without this list is judged by the number of files, and copying tools add files of their own to some copies
-            need = getattr(self.g, 'DISC_NEEDED', ()); gone = next((n for n in need if not d.find(n)), None)
-            if gone: raise No(_('The copy is damaged or not complete: {f} is missing.', f=gone))
+            need = getattr(self.g, 'DISC_NEEDED', ()); gone = ps3.lacking(d, self.g)
+            if gone: raise No(_('The copy is damaged or not complete: {f} has another size than on the disc.', f=gone[0]) if gone[1] else _('The copy is damaged or not complete: {f} is missing.', f=gone[0]))
             if not need and len(names) < self.g.DISC_FILES: raise No(_('Your copy of the disc is not complete: it has {a} of {b} files.', a=len(names), b=self.g.DISC_FILES))
             T += [((d, n), 'data/game/disc/' + n, [d.bytes(n)]) for n in names]
         if u: T += [((None, u / p.relative_to(u)) if u != self.to / 'data/game/update' else None, 'data/game/update/' + p.relative_to(u).as_posix(), [p.stat().st_size]) for p in below(u)]
@@ -361,7 +371,7 @@ class Install:
                 if src is None: self.L[n] = old.get(n) or [v[0], crc(t), t.stat().st_mtime_ns]; step(v[0]); continue
                 s = t.stat() if t.is_file() and not t.is_symlink() else None; k = seen.get(n) or (old.get(n) if len(old.get(n, [])) > 2 else None)
                 if n not in self.bad and s and s.st_size == v[0] and k and k[0] == v[0] and (k[2] == s.st_mtime_ns or self.repair and n in old and old[n][0] == v[0]): self.L[n] = k; step(v[0]); continue
-                t.parent.mkdir(parents=True, exist_ok=True); part = t.with_name(t.name + '~part'); part.unlink(missing_ok=True); d, name = src; own = name if d is None else d.path / name if isinstance(d, ps3.Folder) else None
+                t.parent.mkdir(parents=True, exist_ok=True); part = t.with_name(t.name + '~part'); part.unlink(missing_ok=True); d, name = src; own = name if d is None else d.at(name) if isinstance(d, ps3.Folder) else None
                 if own is not None and self.second_name(own, part): c = crc(part, None, step)      # a second name for the same file: no second copy
                 else:
                     c = 0

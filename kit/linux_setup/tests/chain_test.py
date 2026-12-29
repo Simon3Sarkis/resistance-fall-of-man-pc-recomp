@@ -38,6 +38,14 @@ try:
     # saves stay, damaged files are made again
     write(A / 'player/dev_hdd0/save', b'my save'); write(A / 'player/settings.ini', b'mine'); p = A / 'data/game/disc/PS3_GAME/USRDIR/D7/BIG7.DAT'; b = bytearray(p.read_bytes()); b[1000] ^= 1; p.write_bytes(b); (A / 'code.so').write_bytes(first['code.so'][:-1] + b'?'); (A / 'icon.png').unlink(); w = build.wrong(A); ok('damage is found', sorted(w) == ['code.so', 'data/game/disc/PS3_GAME/USRDIR/D7/BIG7.DAT', 'icon.png'], w)
     install(A, repair=True); whole('repaired', A, of=first); install(A); whole('installed again', A, of=first)
+    # an installation from before the names of a copy were looked at: files under cut names get the right ones in place, also when that was stopped in the middle
+    D = A / 'data/game/disc'; G.DISC_NAMES = [(len(v), n) for n, v in disc.items() if not n.startswith('PS3_UPDATE')]; two = [n for n in sorted(disc) if '/USRDIR/D' in n and len([1 for m in disc if len(disc[m]) == len(disc[n])]) == 1][:3]; cut = {n: n.rpartition('.')[0] + '_D' for n in two}
+    def cut_names():
+        L = build.listed(A)
+        for i, (k_, c) in enumerate(cut.items()): v = L['files'].pop('data/game/disc/' + k_); L['files']['data/game/disc/' + c] = v; i and os.rename(D / k_, D / c)      # the first one has its name on the drive already, only the list does not know
+        write(A / 'files.json', json.dumps(L).encode()); LOG.clear()
+    cut_names(); install(A, dict(game=None, rpcs3=None, system=None, update=None)); whole('cut names in an old installation, no copy at hand', A, of=first); ok('three files were named rightly', len(two) == 3 and any(x.startswith('3 files of the disc') for x in LOG), LOG[:4])
+    cut_names(); q = D / cut[two[1]]; b = bytearray(q.read_bytes()); b[len(b) // 2] ^= 1; q.write_bytes(b); install(A, repair=True); whole('cut names and one of them damaged', A, of=first); del G.DISC_NAMES
     import desk; desk.HOME = R; DK = desk.Desk(G)
     def damage(*names):
         for x in names: b = bytearray((A / x).read_bytes()); b[len(b) // 2] ^= 1; t = (A / x).stat(); (A / x).unlink(); (A / x).write_bytes(b); os.utime(A / x, ns=(t.st_atime_ns, t.st_mtime_ns)); (A / x).chmod(t.st_mode)
@@ -121,5 +129,15 @@ try:
     p = parts(); p['game'] = parts(R / 'less')['game']; J = R / 'needed gone'
     try: build.Install(N2, B, J, p, lambda *a: None, lambda: False, LOG.append, 4, False).run(); ok('a needed file is missing: not installed', False, 'it went through')
     except build.No as e: ok('a needed file is missing: not installed', 'BIG3' in str(e) and not (J / 'files.json').exists(), str(e))
+    # one file that a copy may hold in one piece or in two: either form will do, half of one will not, nor a wrong size; the message names the file
+    big, whole_ = 'PS3_GAME/USRDIR/D3/BIG3.DAT', disc['PS3_GAME/USRDIR/D3/BIG3.DAT']; h = len(whole_) // 2; two = {big + '.66600': whole_[:h], big + '.66601': whole_[h:]}
+    class N3(G): DISC_FORMS = (((big, len(whole_)),), tuple((k, len(v)) for k, v in two.items())),
+    for i, (what, more, says) in enumerate([('in one piece', {big: whole_}, ''), ('in two pieces', two, ''), ('not there', {}, 'BIG3.DAT is missing'), ('a piece is missing', {big + '.66600': whole_[:h]}, 'BIG3.DAT.66601 is missing'), ('cut off', {big: whole_[:-1]}, 'BIG3.DAT has another size'), ('a piece is cut off', two | {big + '.66601': whole_[h:-1]}, 'BIG3.DAT.66601 has another size'), ('small letters', {big.replace('BIG3.DAT', 'big3.dat'): whole_}, '')]):
+        w = R / f'forms{i}'; write(w / 'i/Made Up.iso', M.iso(less | more)); [write(w / 'f/copy' / k, v) for k, v in (less | more).items()]
+        for kind in 'if': line = find.Finder(N3, w / kind, R / 'nobody', only_here=True).look()['game']; ok(f'a file {what}, {"image" if kind == "i" else "folder"}', line.state == (find.BAD if says else find.OK) and says in line.text, (line.state, line.text))
+        p = parts(); p['game'] = find.Finder(G, w / 'f', R / 'nobody', only_here=True).look()['game']; J = w / 'to'
+        if says:
+            try: build.Install(N3, B, J, p, lambda *a: None, lambda: False, LOG.append, 4, False).run(); ok(f'a file {what}: not installed', False, 'it went through')
+            except build.No as e: ok(f'a file {what}: not installed', says in str(e) and not (J / 'files.json').exists(), str(e))
 finally: pass                                                          # the folder is deleted by the parent (limit.py), also when this is ended
 print(n, 'checked,', bad, f'wrong, {time.time() - t0:.0f} s; one installation {whole_time:.1f} s'); sys.exit(bool(bad))

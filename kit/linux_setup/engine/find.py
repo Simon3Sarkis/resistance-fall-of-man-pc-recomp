@@ -97,13 +97,15 @@ class Finder:
                     self.others.append(s.get('TITLE') or of); return Line(NONE, '', p, rank=10)
             with (ps3.Iso(p) if image else ps3.Folder(p)) as d:
                 if image and d.size < d.end: raise ps3.NotRight('cut')
+                absent = d.name_rightly(getattr(g, 'DISC_NAMES', ()))
                 for n, size_ in g.SAMPLE:
                     q = d.find(n)
                     if not q: return Line(BAD, _('The copy is damaged or not complete: {f} is missing.', f=n), p, rank=90)
                     if d.bytes(q) != size_: return Line(BAD, _('The copy is damaged or not complete: {f} has another size than on the disc.', f=n), p, rank=90)
                 if d.read(d.find(g.SAMPLE[0][0]), 4) != b'SCE\0': raise ps3.NotRight('encrypted')
-                for n in getattr(g, 'DISC_NEEDED', ()):
-                    if not d.find(n): return Line(BAD, _('The copy is damaged or not complete: {f} is missing.', f=n), p, rank=90)
+                if gone := ps3.lacking(d, g): return Line(BAD, _('The copy is damaged or not complete: {f} has another size than on the disc.', f=gone[0]) if gone[1] else _('The copy is damaged or not complete: {f} is missing.', f=gone[0]), p, rank=90)
+                absent += [n for size_, n in getattr(g, 'DISC_NAMES', ()) if n in d.files and d.bytes(n) != size_] if image else []; absent = [n for n in absent if '/USRDIR/' in n]
+                if image and absent: return Line(BAD, _('The copy is damaged or not complete: {f} is missing.', f=absent[0]), p, rank=90)
                 bytes_ = sum(d.bytes(n) for n in d.files if not n.startswith('PS3_UPDATE/'))
             return Line(OK, g.EDITION + ': ' + (_('a disc image') if image else _('a folder')), p, rank=100 - deep / 100, bytes=bytes_, image=image)
         except OSError as e: return Line(BAD, _('"{n}" cannot be read: {e}', n=p.name, e=e.strerror or e), p, rank=30)

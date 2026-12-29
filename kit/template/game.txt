@@ -57,6 +57,7 @@ version = 01.00                                  ; the console's system software
 
 [disc]
 longest_name = 100                               ; letters of the longest path on the disc
+; names = lists/disc_names.txt            ; "BYTES PATH" for every file of the disc: for images and copies in which a program has cut or changed the names
 ; sample = 1 PS3_GAME/USRDIR/EBOOT.BIN           ; length and path of files that every good copy has
 
 ; [pictures]

@@ -1,11 +1,16 @@
 """My Game (2006) for the general Linux setup (kit: linux_setup). Everything that is this game and no other: what the player's files have to look like, and the steps from them to the game's own code. The steps are those of build/made/prepare.txt (Windows)."""
 from words import _
-TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.1'
+TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.2'
 PAGE = 'Simon3Sarkis/resistance-fall-of-man-pc-recomp'                 # the public page with the releases: "Check for updates" looks there
 CODE = 'tmx_code.so'                                                   # the player's half: the game's own two programs, translated and compiled here
 EDITION = 'My Game, European edition (BCES00001)'; SOUNDS_LIKE = ('resistancefallofman',)
 SAMPLE = (('PS3_GAME/USRDIR/EBOOT.BIN', 9602456), ('PS3_GAME/USRDIR/game.self', 8625856))      # always there; the first one is the program and begins with SCE
-DISC_FILES, DISC_BYTES = 598, 18_560_000_000                           # of a whole copy, without PS3_UPDATE
+DISC_FILES, DISC_BYTES = 593, 18_560_000_000                           # of a whole copy, without PS3_UPDATE; six more when game.psarc is in pieces for a FAT drive
+from pathlib import Path as _P
+_L = next((p for p in (_P(__file__).with_name('disc_names.txt'), _P(__file__).resolve().parents[1] / 'lists/disc_names.txt') if p.is_file()), None)
+DISC_NAMES = [(int(l.split(' ', 1)[0]), l.split(' ', 1)[1]) for l in _L.read_text('utf8').splitlines() if l]      # every file with its length: some copies have other names for them. Without the 60 files that only fill the disc (auto_generated_padding): copying programs may leave them out
+DISC_NEEDED = tuple(n for _b, n in DISC_NAMES if '/USRDIR/' in n or n.endswith('/PARAM.SFO'))
+_A = 'PS3_GAME/USRDIR/game.psarc'; DISC_FORMS = ((((_A, 6567656873),), tuple((f'{_A}.6660{i}', 1 << 30 if i < 6 else 125205929) for i in range(7))),)      # the largest file: whole as on the disc, or in seven pieces for a FAT drive
 SYSTEMS, SYSTEMS_TEXT = ('4.92', '4.93'), '4.92 / 4.93'
 UPDATE = None; UPDATE_SAMPLE = (); PACKAGES = ()                       # the disc's own version is the one this port is made for
 PARCELS = dict(

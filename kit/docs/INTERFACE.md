@@ -143,6 +143,7 @@ Optional for the player: without it the game is installed as always. With it ano
 | Name | How often | What it is for |
 |---|---|---|
 | `longest_name` | 1 | letters of the longest path on the disc: the setup refuses a folder that is too deep |
+| `names` | 0 | a list with "BYTES PATH" for every file of the disc. Programs that copy discs cut long names or put `_` for a dot; with the list the setup gives them their true ones, also in an installation of an earlier version, and says how many files are missing. A file that some copies have in pieces is left out |
 | `sample` | any | length and path of a file that every good copy has |
 
 #### [pictures]
@@ -240,6 +241,7 @@ Players. A port is a controller of the console, 0 to 6:
 | `scheme` | the same | which button layout is chosen: a number of the same tables |
 | `in_match` | at every picture on "graphics" until it was true once, and on the window's thread when the player closes the window | true: something is lost by leaving. Then the player is asked |
 | `players` | from the thread of the devices, before every look at the controllers | the ports that have a player of this PC in the game now, a bit for each; 0: not known. Two controllers that both have a player are never taken for one |
+| `hands` | at every look of the game at a controller, after the player's own buttons | may change what the game is told: `(port, press[16], stick[4])`, 0 to 255. For a button that is to work another way than the game knows, as a zoom that holds or crouching by one press. Leave the button alone when the game shows that it has another job |
 | `triggers` | from the thread of the devices, about a hundred times a second while the option `adaptive_triggers` is on | what lies in the triggers of this player now (`input::Feels`), for a DualSense |
 | `happens` | from the thread of the devices, about a hundred times a second while the option `haptics` is on full | what is happening to this player now (`input::Happens`, haptics.h): engine, ground, turbo from 0 to 1, and counters of shots and blows that only grow. Without it "Full" is as "Vibration" |
 | `in_play` | from a thread of `pause_self.cpp`, every 10 ms while the window is behind or the controller is gone | only together. `in_play`: one player of this PC is in the middle of the game and its clock runs; `paused`: the game's own pause is on. Then the game stands still while a reason lasts. Without them START is pressed once, if `where` says that somebody plays |

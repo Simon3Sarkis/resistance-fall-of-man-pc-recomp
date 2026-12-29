@@ -160,6 +160,9 @@ local function fields(s)
     ui.move = list.moveSelection
 end
 local function place(d, i, side, x, y) local f = d[i] f.horzalign = side f.position.x = x f.position.y = y - d.y f.opacity = 0 return f end
+local function tall(see)                                                 -- the dark ground is 700 of the picture's 720 high; the frame that hides its ends is away while the scene is seen, and a bright sky was a white line above and below it (a player, 29 December 2026)
+    local ok, why = pcall(function() local c = ui.behind[1] ui.tall = ui.tall or c.scale.y c.scale.y = see and ui.tall * 1.1 or ui.tall end) if not ok then tmx_page("log", "the dark ground stays as high as it is: " .. tostring(why)) end
+end
 local function draw()
     local n, focus = tonumber(tmx_page("places")), tonumber(tmx_page("focus"))
     for i = 1, ROWS do
@@ -172,7 +175,7 @@ local function draw()
     for i, f in ipairs(ui.hint) do local t = tmx_page("hint", i) if t == "" then f.opacity = 0 else f.position.y = tonumber(tmx_page("hint_y", i)) - ui.groups[1].y say(f, t, 60) end end
     ui.focus = focus
     local see = tmx_page("see") == "yes"                                 -- colours and HDR: the scene behind the page is to be seen
-    if see ~= ui.see then ui.see = see for i, c in ipairs(ui.behind) do c.opacity = see and ui.dark[i] or 100 end end
+    if see ~= ui.see then ui.see = see for i, c in ipairs(ui.behind) do c.opacity = see and ui.dark[i] or 100 end tall(see) end
 end
 local function open(s, at)
     fields(s) on = true who = s
@@ -209,7 +212,7 @@ end
 close = function()
     if not on then return end
     on, going, ui.see = false, nil, false list.tmx_own = nil list.highlight.opacity = list.highlight.originalOpacity or 100 list.tmx_dark = nil
-    for _, c in ipairs(ui.behind) do c.opacity = 100 end
+    for _, c in ipairs(ui.behind) do c.opacity = 100 end tall(false)
     for i, f in ipairs(ui.hidden) do f.opacity = ui.looks[i] end
     for _, d in ipairs(ui.groups) do d.made.onUpdate = d.update for i = 1, 10 do local f = d[i] f.horzalign = RIGHT f.position.x = ui.x[i] f.position.y = 0 SetLocalizedText(f, tostring(i - 1)) f.opacity = 35 end end
 end

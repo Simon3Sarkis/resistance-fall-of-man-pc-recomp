@@ -2,8 +2,9 @@
 // Freeze: no new picture for 20 seconds although the game does not stand still behind the port's own menu. Then a folder is made (TMX_REPORTS, else "reports" beside the saves) with what every thread waits for and, once per start, the whole memory. If pictures come again
 // that is noted and the game goes on; otherwise the player is asked whether the game shall start anew. The exit code FROZEN tells the starter that it shall.
 // Saves: the game has one checkpoint and one profile and writes over them. Whenever one of them has changed and lies still, all of them are copied (TMX_OLDER_SAVES, else "older saves" beside the saves); the newest 60 copies stay, of the older ones one for every ten minutes.
-// For tests: TMX_FREEZE_AT=n stops the game's pictures n seconds after the start, TMX_FREEZE_FOR=n lets them go on after n seconds, TMX_FREEZE_ANSWER=1 answers the question with yes
+// For tests: TMX_FREEZE_FIRST=1 holds the window's first picture for ever, TMX_FREEZE_AT=n stops the game's pictures n seconds after the start, TMX_FREEZE_FOR=n lets them go on after n seconds, TMX_FREEZE_ANSWER=1 answers the question with yes
 #include "game.h"
+#include "gpu.h"
 #include "rsx.h"
 #include "rt.h"
 #include "window.h"
@@ -46,13 +47,14 @@ static DWORD WINAPI question(void* over) {
     if (*(std::atomic<bool>*)over) { log("the freeze was over before the answer came"); return 0; } if (r == IDYES) { for (int i = 0; i < 40 && saves_running(); i++) Sleep(100); finish(FROZEN, "the game froze and shall start again"); } if (r) log("the player waits"); return 0;
 }
 // Counts its own rests and not the clock: a PC that slept has not frozen. A sign of life is a new picture, or that the game stands still where our menu holds it; an open menu alone is none, it runs on a thread of its own and opens over a frozen game too
+static bool never(u32, u32, gpu::Cover&) { log("TMX_FREEZE_FIRST: the first picture never comes"); for (;;) Sleep(1000); }
 static DWORD WINAPI watch(void*) {
     SetThreadDescription(GetCurrentThread(), L"guard"); const double limit = number("TMX_FREEZE_SECONDS", 20); static std::atomic<bool> over; u64 seen = ~0ull; double still = 0, longest = 5; bool told = false, asked = false, written = false;
     for (;; Sleep(250)) {
         if (stopped_already) return 0;                                // stop() has a report of its own, and its message waits for the player
         const u64 n = gpu::chip_stats.frames, life = n + gpu::game_held; if (life != seen) {
             if (told) { log("the pictures go on after %.1f seconds", still); over = true; } else if (still > longest) { longest = still; log("no new picture for %.1f seconds", still); } seen = life; still = 0; told = asked = false; continue; }
-        still += 0.25; if (!n) { still = 0; continue; }               // before the first picture: the start has reports of its own
+        still += 0.25; if (!n && !gpu::statistics.chains) { still = 0; continue; }      // before the window's first picture is begun: the start has reports of its own. From then on it counts too: a first picture that never comes is a black window for ever (issue 1, 29 December 2026)
         if (still >= limit && !told) { told = true; over = false; const fs::path d = report(still); if (!written) { written = true; memory_file(d / "memory.dmp"); } }
         if (still >= limit + 2 && !asked) { asked = true; CloseHandle(CreateThread(nullptr, 0, question, &over, 0, nullptr)); }
     }
@@ -92,6 +94,6 @@ static DWORD WINAPI keep(void*) {
     }
 }
 static void (*start_was)();
-static void start() { if (start_was) start_was(); freeze_at = number("TMX_FREEZE_AT", 0); freeze_for = number("TMX_FREEZE_FOR", 0); if (freeze_at) { flip_was = game.flip; game.flip = flip; } if (number("TMX_GUARD", 1)) for (auto f : { watch, keep, stutter }) CloseHandle(CreateThread(nullptr, 0, f, nullptr, 0, nullptr)); }
+static void start() { if (start_was) start_was(); freeze_at = number("TMX_FREEZE_AT", 0); freeze_for = number("TMX_FREEZE_FOR", 0); if (freeze_at) { flip_was = game.flip; game.flip = flip; } if (number("TMX_FREEZE_FIRST", 0)) gpu::window_hooks.cover = never; if (number("TMX_GUARD", 1)) for (auto f : { watch, keep, stutter }) CloseHandle(CreateThread(nullptr, 0, f, nullptr, 0, nullptr)); }
 [[maybe_unused]] static const bool on = [] { start_was = game.start; game.start = start; return true; }();
 }

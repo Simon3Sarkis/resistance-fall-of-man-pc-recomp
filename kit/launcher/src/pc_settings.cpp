@@ -62,7 +62,7 @@ std::string suits(const Option& o, const Pc& p) {
         int most = p.graphics_memory >= 7500 ? 1 << 20 : p.graphics_memory >= 3500 ? 1440 : p.graphics_memory >= 1500 || quick_built_in(p.graphics) ? 1080 : 720, best = 0; std::string v = o.otherwise; if (has("display") && p.height <= most) return "display";
         for (auto& x : o.values) if (int w = 0, h = 0; x.unavailable.empty() && sscanf(x.value.c_str(), "%dx%d", &w, &h) == 2 && h <= std::min(p.height, most) && h > best) { best = h; v = x.value; } return v;
     }
-    if (o.key == "button_layout") return first({ "modern" }); if (o.key == "zoom_button") return first({ "hold" });      // what new players know from other games. Who has a settings file already keeps what is in it, and a row that is missing there means the original
+    if (o.key == "button_layout") return first({ "modern" }); if (o.key == "zoom_button") return first({ "hold" }); if (o.key == "crouch_button") return first({ "pad" });      // what new players know from other games. Who has a settings file already keeps what is in it, and a row that is missing there means the original
     if (o.key == "window_size") { int best = 0; std::string v = o.otherwise; for (auto& x : o.values) if (int w = 0, h = 0; sscanf(x.value.c_str(), "%dx%d", &w, &h) == 2 && w * 4 <= p.width * 3 && h * 4 <= p.height * 3 && h > best) { best = h; v = x.value; } return v; }      // for Alt+Enter: at most three quarters of the display
     return o.otherwise;
 }

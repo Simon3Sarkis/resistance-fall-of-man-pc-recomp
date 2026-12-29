@@ -22,7 +22,7 @@ const std::vector<Kind>& kinds() {
         { "data", '*', true, { { "file", '1', "path" }, { "sha1", '1', "sha1" }, { "bytes", '1', "number" }, { "from", '1', "from" } } },
         { "update", '0', false, { { "version", '1', "version" }, { "must_have", '*', "sized" }, { "package", '*', "package" }, { "from_maker", '*', "maker" } } },
         { "extra", '0', false, { { "title", '1', "text" }, { "about", '1', "text" }, { "program", '1', "word" }, { "sha1", '1', "sha1" }, { "bytes", '1', "number" }, { "hooks", '0', "list" }, { "patches", '0', "list" }, { "natives", '0', "list" }, { "repairs", '0', "list" }, { "package", '*', "content" } } },
-        { "disc", '1', false, { { "longest_name", '1', "number" }, { "sample", '*', "sized" } } },
+        { "disc", '1', false, { { "longest_name", '1', "number" }, { "names", '0', "list" }, { "sample", '*', "sized" } } },
         { "pictures", '0', false, { { "states", '0', "list" }, { "places", '0', "list" } } },
         { "spu", '0', false, { { "sizes", '0', "list" }, { "natives", '0', "list" }, { "repairs", '0', "list" }, { "not_in_picture", '0', "words" }, { "policies_apart", '0', "yes" } } },
         { "threads", '0', false, { { "second_cache", '0', "words" }, { "sound", '0', "words" } } },
@@ -107,7 +107,7 @@ string read_game_file(string_view text, GameFile& o, string* dump) {
         else if (kind == "system") o.system_version = one("version");
         else if (kind == "update") { o.has_update = true; o.update_version = one("version"); o.update_must_have = sized("must_have"); for (auto& x : many("package")) { auto w = words(x); o.packages.push_back({ w[0], number(w[1]), w[2] }); } for (auto& x : many("from_maker")) { auto w = words(x); o.from_maker.push_back({ w[0], w[1] }); } }
         else if (kind == "extra") { auto& x = o.extra; x.title = one("title"); x.about = one("about"); x.program = one("program"); x.sha1 = one("sha1"); x.bytes = number(one("bytes")); x.hooks = one("hooks"); x.patches = one("patches"); x.natives = one("natives"); x.repairs = one("repairs"); for (auto& p : many("package")) { string_view a, b; split(p, a, b); x.packages.push_back({ string(a), string(b) }); } }
-        else if (kind == "disc") { o.longest_name = number(one("longest_name")); o.samples = sized("sample"); }
+        else if (kind == "disc") { o.longest_name = number(one("longest_name")); o.names = one("names"); o.samples = sized("sample"); }
         else if (kind == "pictures") { o.states = one("states"); o.places = one("places"); } else if (kind == "spu") { o.sizes = one("sizes"); o.natives = one("natives"); o.repairs = one("repairs"); o.not_in_picture = several("not_in_picture"); }
         else if (kind == "threads") { o.second_cache = several("second_cache"); o.sound_threads = several("sound"); }
         else if (kind == "start") for (auto& x : many("set")) { string_view a, b; split(x, a, b); o.start.push_back({ string(a), string(b) }); }

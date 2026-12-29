@@ -6,7 +6,7 @@ title = My Game
 title_id = BCES00001
 program = My Game                 ; the name of the program (.exe); a colon may not stand in it
 short_name = ResistanceFallOfMan
-version = 1.0.1                                  ; of the port
+version = 1.0.2                                  ; of the port
 icon = icon/game.ico                             ; below launcher; a plain one of our own
 page = Simon3Sarkis/resistance-fall-of-man-pc-recomp        ; the public page with the releases: "Check for updates" looks there. Open to everybody from 1.0.0 on
 copy_size = 17.3 GB
@@ -67,6 +67,7 @@ package = EP9000-BCES00001_00-RFOMMAPPACK00002 Map Pack 2
 
 [disc]
 longest_name = 75
+names = lists/disc_names.txt                   ; every file of the disc with its length, without game.psarc, which is in one piece or in seven: an image or a copy can have other names for them
 sample = 9602456 PS3_GAME/USRDIR/EBOOT.BIN
 sample = 8625856 PS3_GAME/USRDIR/game.self
 
