@@ -45,6 +45,7 @@ std::string shaders_because(const std::string& before, const std::string& now); 
 std::string build_shaders(const Tools&, const std::vector<std::wstring>& environment, setup::StepContext&, const std::function<void(int done, int total)>& tell = {});      // the game makes them itself, without a window
 bool can_build_shaders(const Tools&);
 void remember_environment();                                          // first thing in the program: start_again gives it on as it was, without what the game has put into it since (its settings)
+bool start_program(const fs::path& exe, const std::wstring& arguments, const fs::path& in);      // another program of ours, with the surroundings of the first moment
 bool start_again(const std::wstring& arguments);                      // this program once more, with these arguments; it is on its own from then on
 constexpr size_t kLongestFolder = 130;                                // letters of the data folder: the longest name below it, a speech file of the disc, has 111, and Windows ends at 259
 constexpr uint64_t kSpaceForCode = 1600ull << 20;                     // translated code, objects, program and shaders

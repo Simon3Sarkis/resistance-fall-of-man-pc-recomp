@@ -1,4 +1,4 @@
-My Game - PC version 1.0.0
+My Game - PC version 1.0.1
 ==========================================
 
 The PlayStation 3 game My Game (2006) as a PC program. It is made on your PC, once, from your own copy

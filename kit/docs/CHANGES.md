@@ -1,5 +1,20 @@
 # What changed in the kit
 
+
+
+## 28 December 2026, midnight: the first start is the one that the setup makes
+- **A public version ended for good at its first change of program when it was played straight after the setup.** The setup started the installed game with ShellExecute, which gives on the surroundings: the game found the words of the small process (`TMX_HANDOVER`), took itself for a watched child, and nobody started the next program. Every later start was right, and all tests had made later starts.
+- **`start_program()`** (launcher/src/prepare.cpp) starts every other program of ours, with the surroundings of the first moment. Never ShellExecute for one of our own programs.
+- **`watched()`** (runtime/src/handover.cpp): a child looks whether the process that the words are named after is really its parent. This cures it also when an older version, whose code cannot be changed any more, starts the new setup.
+- **robot.py, step `first`**: the setup out of the unpacked zip, in another folder, starts the game by itself, up to the level. For every game, before every release.
+- A game of one program was never hit, but its first game after a setup had nobody who watches it either.
+
+## 28 December 2026, night: what a first public version with optional packages found
+- **`[extra] natives = LIST`**: the native SPU loops for the version of a program that the player brings may be other ones than those of the disc. All names of both lists are known to the runtime (`game_file.py natives_inc`), each translation uses its own list, `check_release.py` knows both. **One list for both breaks every installation without the packages** ("native loops for programs that are not there"): try both ways to install before each release.
+- **Take pictures of the start with `TMX_SHOT_WINDOW=1 TMX_SHOT_COVER=1`.** Without them a message of the console's own kind (cellMsgDialog) is in no picture: an empty one stood over a main menu for a whole test version. `grep DIALOG log.txt` shows it too.
+- **A list that a game keeps short for the console's view** (boxes, particles, pieces) runs over with a wide field of view: whole sides of the picture are empty, others with every step. Count by thirds of the picture while the view turns, at the widest view and in 21:9, not only the sum.
+- French and Spanish: 54 more words of rows. **Look for rows of a game that nobody has translated** by comparing `options.cpp` with `menu_texts.cpp`.
+
 ## 28 December 2026: something that the player may bring besides (`[extra]` in game.txt)
 For a game with packages from the console's shop that need a newer version of the game's program than the disc has. Optional for the player, and nothing changes for a game without the section.
 - **Setup:** a line more, "(optional)". The player's folder may hold the packages (`.pkg`), their licence files (`.rap`) and the updated program, decrypted. Found wherever they lie in it, checked by the names in the shop and by the program's SHA-1; what is missing is said in words. The player's RPCS3 unpacks the packages, they go to the console's drive below `user`. Added later: start the setup again, only that program is translated again. `launcher/src/extra.cpp`, test `launcher/tests/extra_test.cpp`.
