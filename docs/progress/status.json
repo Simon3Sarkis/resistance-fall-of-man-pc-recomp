@@ -1,5 +1,5 @@
 {
- "version": "1.0.4",
+ "version": "1.0.5",
  "summary": "The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open.",
  "areas": [
   {
@@ -16,7 +16,7 @@
      "name": "Vulkan renderer",
      "progress": 90,
      "weight": 3,
-     "text": "Draws the game up to 4K, with more detail in the distance if you like. Open: now and then the graphics driver loses the card when a scene begins."
+     "text": "Draws the game up to 4K, with more detail in the distance, sharper textures and flashlight shadows on every level if you like. Open: now and then the graphics driver loses the card when a scene begins."
     },
     {
      "name": "Campaign and matches",
@@ -59,13 +59,13 @@
      "name": "Steam Deck and Linux",
      "progress": 85,
      "weight": 3,
-     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, averaging 76 FPS uncapped at 10 W in the heaviest known Steam Deck scene. Upscalers, HDR and RPCS3 save import are Windows only."
+     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, averaging 76 FPS uncapped at 10 W in the heaviest known Steam Deck scene. FSR 3 and DLSS work there since 1.0.3; DLSS has not been tried on a GeForce card under Linux yet. FSR 4, XeSS, HDR and the import of RPCS3 saves are Windows only."
     },
     {
      "name": "Controllers, keyboard and mouse",
-     "progress": 90,
+     "progress": 100,
      "weight": 2,
-     "text": "Keyboard, mouse and controllers work with modern or classic PS3 bindings, matching prompts and consistent sight aiming. Open: the game's CONTROLS page still shows a PS3 controller with original buttons."
+     "text": "Keyboard, mouse and controllers work with modern or classic PS3 bindings, matching prompts and consistent sight aiming. Version 1.0.5 shows your own buttons on the game's CONTROLS page and adds a modern zoom and settings for sticks that turn slowly."
     },
     {
      "name": "Haptics",
@@ -74,7 +74,7 @@
      "text": "Synthesizes vibration for shots, hits and explosions from the game's own sounds, where the PS3 original had none."
     }
    ],
-   "value": 91.11111111111111
+   "value": 93.33333333333333
   },
   {
    "name": "Performance",
@@ -84,7 +84,7 @@
      "name": "High frame rates",
      "progress": 90,
      "weight": 3,
-     "text": "Supports up to 240 FPS, and 1.0.4 brought enemy and ally fire rates close to console pace. Open: long stairs are climbed a little faster above 30 FPS."
+     "text": "Supports up to 240 FPS, 1.0.4 brought enemy and ally fire rates close to console pace, and 1.0.5 the loose hoses of dead enemies. Open: long stairs are climbed a little faster above 30 FPS."
     },
     {
      "name": "Frame pacing",
@@ -113,9 +113,9 @@
     },
     {
      "name": "Upscaling",
-     "progress": 85,
+     "progress": 90,
      "weight": 3,
-     "text": "FSR 3 is built in on Windows, with optional NVIDIA DLSS, Intel XeSS and AMD FSR 4 (Beta) downloads. Open: FSR 4 has not been tried on a real Radeon card yet, and Linux has no upscalers."
+     "text": "FSR 3 is built in on Windows, with optional NVIDIA DLSS, Intel XeSS and AMD FSR 4 (Beta) downloads. Open: FSR 4 has not been tried on a real Radeon card yet."
     },
     {
      "name": "HDR and colours",
@@ -130,7 +130,7 @@
      "text": "Field of view up to 120 degrees, the weapon has its own if you like, and World detail: High draws the campaign twice as far."
     }
    ],
-   "value": 95.5
+   "value": 97.0
   },
   {
    "name": "Player features",
@@ -140,7 +140,7 @@
      "name": "PC settings and film skipping",
      "progress": 100,
      "weight": 3,
-     "text": "All options live under OPTIONS, PC SETTINGS in the game's own menu, including skipping every film."
+     "text": "All options live under OPTIONS, PC SETTINGS in the game's own menu, including skipping every film. EXTRAS, new in 1.0.5, has any level, all weapons and no damage, with a save of its own."
     },
     {
      "name": "Built-in updates",

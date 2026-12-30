@@ -167,6 +167,9 @@
   },
   {
    "id": "Controls"
+  },
+  {
+   "id": "Extras"
   }
  ],
  "settings": [
@@ -1224,7 +1227,7 @@
    "group": "Display",
    "choices": [
     {
-     "label": "Automatic",
+     "label": "Automatic (Windows)",
      "set": {
       "game/language": "auto"
      }
@@ -1279,7 +1282,7 @@
   {
    "id": "skip_intro",
    "label": "Skip intro",
-   "help": "Straight to the main menu when the game starts. For the films of the campaign see the next one.",
+   "help": "Straight to the main menu when the game starts. For the films of the campaign see the next row.",
    "group": "Display",
    "choices": [
     {
@@ -1448,6 +1451,64 @@
    ],
    "defaults": {
     "picture/upscaling_quality": "quality"
+   }
+  },
+  {
+   "id": "flashlight_shadows",
+   "label": "Flashlight shadows",
+   "help": "Counts from the next time you switch the flashlight on.",
+   "group": "Graphics",
+   "choices": [
+    {
+     "label": "Original",
+     "set": {
+      "picture/flashlight_shadows": "original"
+     }
+    },
+    {
+     "label": "All levels",
+     "set": {
+      "picture/flashlight_shadows": "all"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/flashlight_shadows": "original"
+   }
+  },
+  {
+   "id": "filtering",
+   "label": "Texture filtering",
+   "help": "Anisotropic filtering: sharper ground and walls at shallow angles.",
+   "group": "Graphics",
+   "choices": [
+    {
+     "label": "Game default",
+     "set": {
+      "picture/filtering": "0"
+     }
+    },
+    {
+     "label": "4x",
+     "set": {
+      "picture/filtering": "4"
+     }
+    },
+    {
+     "label": "8x",
+     "set": {
+      "picture/filtering": "8"
+     }
+    },
+    {
+     "label": "16x",
+     "set": {
+      "picture/filtering": "16"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/filtering": "0"
    }
   },
   {
@@ -2649,7 +2710,7 @@
   {
    "id": "even_frames",
    "label": "Even frame times",
-   "help": "Evens out the pictures at a frame rate limit above 30 that this PC reaches. Costs up to one picture of delay.",
+   "help": "Evens out the pictures at a frame rate limit above 30 that this PC reaches.",
    "group": "Performance",
    "choices": [
     {
@@ -2771,6 +2832,29 @@
    ],
    "defaults": {
     "picture/button_layout": "original"
+   }
+  },
+  {
+   "id": "zoom_view",
+   "label": "Zoom look",
+   "help": "What aiming does to the picture. Real scopes stay as they are.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "Original",
+     "set": {
+      "picture/zoom_view": "original"
+     }
+    },
+    {
+     "label": "Modern",
+     "set": {
+      "picture/zoom_view": "modern"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/zoom_view": "original"
    }
   },
   {
@@ -3136,6 +3220,47 @@
    }
   },
   {
+   "id": "stickedge",
+   "label": "Stick edge",
+   "help": "Where a stick counts as pushed all the way.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "At its very end (original)",
+     "set": {
+      "controls/stick_edge": "0"
+     }
+    },
+    {
+     "label": "5% before",
+     "set": {
+      "controls/stick_edge": "5"
+     }
+    },
+    {
+     "label": "10% before",
+     "set": {
+      "controls/stick_edge": "10"
+     }
+    },
+    {
+     "label": "15% before",
+     "set": {
+      "controls/stick_edge": "15"
+     }
+    },
+    {
+     "label": "20% before",
+     "set": {
+      "controls/stick_edge": "20"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/stick_edge": "0"
+   }
+  },
+  {
    "id": "stick_pace",
    "label": "Stick sensitivity",
    "help": "How fast the right stick turns the view.",
@@ -3205,6 +3330,36 @@
      "label": "10",
      "set": {
       "game/stick_speed": "10"
+     }
+    },
+    {
+     "label": "12",
+     "set": {
+      "game/stick_speed": "12"
+     }
+    },
+    {
+     "label": "14",
+     "set": {
+      "game/stick_speed": "14"
+     }
+    },
+    {
+     "label": "16",
+     "set": {
+      "game/stick_speed": "16"
+     }
+    },
+    {
+     "label": "18",
+     "set": {
+      "game/stick_speed": "18"
+     }
+    },
+    {
+     "label": "20",
+     "set": {
+      "game/stick_speed": "20"
      }
     }
    ],
@@ -3478,6 +3633,144 @@
    }
   },
   {
+   "id": "extras",
+   "label": "Extras",
+   "help": "Lets the switches below work, with a saved game of its own.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/on": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/on": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/on": "0"
+   }
+  },
+  {
+   "id": "extra_levels",
+   "label": "All levels",
+   "help": "LOCATION SELECT in the campaign menu shows every place.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/levels": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/levels": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/levels": "0"
+   }
+  },
+  {
+   "id": "extra_weapons",
+   "label": "All weapons",
+   "help": "You get every weapon that the level has.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/weapons": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/weapons": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/weapons": "0"
+   }
+  },
+  {
+   "id": "extra_invincible",
+   "label": "Invincible",
+   "help": "Opponents cannot take your health in the campaign.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/invincible": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/invincible": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/invincible": "0"
+   }
+  },
+  {
+   "id": "extra_ammo",
+   "label": "Endless ammunition",
+   "help": "Campaign: weapons and grenades never run out.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/ammo": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/ammo": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/ammo": "0"
+   }
+  },
+  {
+   "id": "extra_unlocked",
+   "label": "Documents and films",
+   "help": "All documents and films of the game are there.",
+   "group": "Extras",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "extras/unlocked": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "extras/unlocked": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "extras/unlocked": "0"
+   }
+  },
+  {
    "id": "photo_invert",
    "label": "Invert mouse in the photo mode",
    "help": "Up and down, only there. The photo mode has this switch too.",
@@ -3611,11 +3904,11 @@
       "key": "keys/down"
      },
      {
-      "label": "Spotlight",
+      "label": "Find partner",
       "key": "keys/left"
      },
      {
-      "label": "Find partner",
+      "label": "Spotlight",
       "key": "keys/right"
      },
      {

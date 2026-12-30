@@ -13,6 +13,7 @@
 #include "pads.h"
 #include "photo_mode.h"
 #include "rt.h"
+#include "tricks.h"
 #include "upscale_menu.h"
 #include "window.h"
 #include "../../launcher/src/pc_settings.h"
@@ -234,6 +235,28 @@ me.handleBack = function(s) if on and not going then return tmx_press(s, "back")
 me.onLeft = function(s) if on and not going then return tmx_press(s, "left") end return was.left(s) end
 me.onRight = function(s) if on and not going then return tmx_press(s, "right") end return was.right(s) end
 )lua" },
+{ "LevelHandler", R"lua(tmx_load("LevelHandler")()
+-- Extras, all levels (play_extras.cpp): the game answers 5 for every level, and has names for 1 to 4
+local was = self.updateData
+self.updateData = function(s, n) if s.difficultyName then s.difficultyName[5] = "" end was(s, n) end
+)lua" },
+{ "ButtonHandler", R"lua(tmx_load("ButtonHandler")()
+-- The picture of the controller (OPTIONS, CONTROLS): every place shows, and changes, the job of the console's button that stands there now ("Modern" or a player's own buttons), not of the button that the console had there
+local me = self
+local NAMES = { [0] = { "L2", "L1", "DPadUp", "DPadLeft", "DPadDown", "DPadRight", [8] = "L3" }, [1] = { "R2", "R1", "Triangle", "Circle", "Cross", "Square", [8] = "R3" } }
+local function places(s)
+    if not s.buttonDataTable or not s.buttonDataTable[1] then return end
+    if not s.tmx_jobs then local jobs = {} for side = 0, 1 do for i, n in pairs(NAMES[side]) do jobs[n] = s.buttonDataTable[side][i] end end s.tmx_jobs = jobs end
+    s.tmx_none = { [0] = {}, [1] = {} }
+    for side = 0, 1 do for i, n in pairs(NAMES[side]) do local job = tmx_page("job", n) s.tmx_none[side][i] = job == "" s.buttonDataTable[side][i] = s.tmx_jobs[job] or s.tmx_jobs[n] end end
+end
+local was = { fill = me.PopulateData, text = me.getTextForItem, on = me.onActivate }
+if was.fill and was.text and me.SetupButtonData then
+    me.PopulateData = function(s) local ok, why = pcall(places, s) if not ok then tmx_page("log", "the picture of the controller stays the console's: " .. tostring(why)) end return was.fill(s) end
+    me.getTextForItem = function(s, side, i) if s.tmx_none and s.tmx_none[side] and s.tmx_none[side][i] then return 6 end return was.text(s, side, i) end
+    me.onActivate = function(s) if s.tmx_jobs then me.PopulateData(s) end if was.on then return was.on(s) end end
+end
+)lua" },
 { "MainMenuUpdater", R"lua(tmx_load("MainMenuUpdater")()
 local me = self
 local was = me.SetupMenus
@@ -343,6 +366,11 @@ struct { int way; double since; } hold;                                 // left 
 std::string answer(const std::string& what, const std::string& with) {
     if (what == "lobby") { lobby_at = micros(); return ""; } if (what == "mouse") menus_at = micros();
     if (what == "mouse") return pointer(); if (what == "watch") { static const bool w = getenv("TMX_MENU_WATCH") != nullptr; return w ? "yes" : ""; } if (what == "tap") { pads_tap(with == "back" ? PAD_CIRCLE : with == "left" ? PAD_LEFT : with == "right" ? PAD_RIGHT : PAD_CROSS, 0); return ""; }
+    if (what == "job") {                                              // whose job, of the console's buttons, does this button of the controller do now? "": none of them
+        struct Pad { const char *name, *key, *is; }; static constexpr Pad pads[] = { { "L1", "pad_l1", "Pad L1" }, { "L2", "pad_l2", "Pad L2" }, { "L3", "pad_l3", "Pad left stick press" }, { "R1", "pad_r1", "Pad R1" }, { "R2", "pad_r2", "Pad R2" }, { "R3", "pad_r3", "Pad right stick press" }, { "Triangle", "pad_triangle", "Pad top" }, { "Circle", "pad_circle", "Pad right" }, { "Cross", "pad_cross", "Pad bottom" }, { "Square", "pad_square", "Pad left" }, { "DPadUp", "pad_up", "Pad d-pad up" }, { "DPadDown", "pad_down", "Pad d-pad down" }, { "DPadLeft", "pad_left", "Pad d-pad left" }, { "DPadRight", "pad_right", "Pad d-pad right" } };
+        const auto here = std::find_if(std::begin(pads), std::end(pads), [&](const Pad& p) { return with == p.name; }); if (here == std::end(pads)) return with; const std::string mine = std::string(", ") + here->is + ",";
+        auto does = [&](const Pad& p) { pc::Row r; if (!pc::row(p.key, r)) return &p == here; return (", " + pc::value(p.key) + ",").find(mine) != std::string::npos; }; if (does(*here)) return with; for (auto& p : pads) if (does(p)) return p.name; return "";
+    }
     if (what == "own") return own_text((u32)strtoul(with.c_str(), nullptr, 16));
     if (what == "name") return loud(menus::tr("PC settings")); if (what == "exit") return loud(menus::tr("EXIT TO DESKTOP")); if (!book) return ""; const int k = atoi(with.c_str()) - 1;
     if (what == "open") { shown.first = 0; const bool plays = program_now().name != "menu"; if (with == "exit") book->open_exit(plays); else book->open(plays); shown.fit(book->view(), kRows); fresh_view = gone = false; (void)pads_guarded(); return ""; }
@@ -443,6 +471,7 @@ void book_start() {
         for (auto& x : r.choices) { const double k = atof(x.value.c_str()); if (k > 0) { x.label = std::to_string(angle(k)) + "\u00B0" + (k == 1 ? " " + menus::tr("(follows the field of view)") : ""); if (k == 1) x.tip.clear(); } }
         r.help = menus::tr("How wide your weapon is seen. It follows the field of view by itself: a wider view makes it wider too."); });
     pc::grey("hdr", [] { return hdr::why_not(); });
+    for (const char* k : { "extra_levels", "extra_unlocked", "extra_weapons", "extra_invincible", "extra_ammo" }) pc::grey(k, [] { return std::string(tricks::on() || pc::value("extras") == "1" ? "" : "Extras are off."); });
     pc::grey("notify_updates", [] { return std::string(tmx::newer::has_page() ? "" : "This test version has no public page yet, so there is nothing to ask."); });
     for (const char* k : { "hdr_peak", "hdr_scene", "hdr_menus", "hdr_black", "hdr_look" }) pc::grey(k, [] { return std::string(pc::value("hdr") == "0" ? "HDR is off." : ""); });
     o.quit = [] { pc::quit(); }; o.exit_line = "EXIT TO DESKTOP"; o.exit_lost = "Do you want to go back to the desktop? What you did since the last checkpoint is lost.";      // the game has no way to the desktop: a console has none (the person the port is for, 26 December 2026)

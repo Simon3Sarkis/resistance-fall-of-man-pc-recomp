@@ -130,6 +130,7 @@ D78DC 80090000 device ALWAYS ; load from 4322C, tags that are done
 46AF70 C01E8014 ~f0 FPS ; half of the way
 3F1DCC ED896B3A ~f12 FPS ; its share itself is calculated: nine tenths of a distance and a tenth
 ; The mouse: the game's own function for the player's view (2A4D14) has just added the stick's part to the angles (+864 up and down, +868 sideways) and is about to keep them within their limits. src/game.cpp, view()
+29F5C8 83A70000 first ALWAYS ; r28: whether the level lets the flashlight cast shadows, just read from its data (0 for two players is added behind it)
 2A4E08 801F03D8 first ALWAYS ; f29: how much slower the view turns while the player looks through a sight
 2A50B8 C3DF03F4 first ALWAYS ; r31: the player
 2A4F30 88090074 instead ALWAYS ; r0: is the aim assist on? For the view: with it a target pulls the view while the player walks

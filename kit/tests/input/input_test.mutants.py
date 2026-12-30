@@ -1,4 +1,5 @@
 [  # file, original, mistake, the test that has to notice it
+    ('input.cpp', '(a - zone) / (1 - zone - edge)', '(a - zone) / (1 - zone)', 'binding'),
     ('input.cpp', 'if (pad) memset(pad->peak, 0, sizeof pad->peak);', 'if (pad) memcpy(pad->peak, pad->value, sizeof pad->peak);', 'letgo'),
     ('input_devices.cpp', 'if (v[i] > s.value[i]) s.peak[i] = std::max(s.peak[i], v[i]);', 's.peak[i] = std::max(s.peak[i], v[i]);', 'letgo'),
     ('input.cpp', 'if (s) memset(s->peak, 0, sizeof s->peak);', 'if (s) memcpy(s->peak, s->value, sizeof s->peak);', 'letgo'),

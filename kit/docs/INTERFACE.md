@@ -194,6 +194,7 @@ At the start, in this order (all on the thread that runs `main`; the settings ar
 
 | Name | When | Notes |
 |---|---|---|
+| `settings_before` | in every program, before `user/settings.ini` is read: **no** memory, no program and no log yet | gets the whole text, gives it back put right (what an older version of the port left there). Another text is written beside the file and exchanged. The settings pages and the Configuration program read the file without `game`: give the same function to `tmx::ui::older` in the port's options.cpp |
 | `rate_changed` | once at the start, **before** the memory and the program are there: it may not touch `m` | `fps`: pictures a second, 0 = as many as possible. Between two pictures if something should ever change the rate while the game runs; nothing in the kit does today, the setting counts from the next start |
 | `code_ready` | the program is loaded and the table of its functions (`g_code`) is filled, but not yet handed to the translated code | here the game puts functions of its own into the table |
 | `start` | right after that | the table may still be changed. The line "the game brings" follows |
@@ -254,6 +255,10 @@ Players. A port is a controller of the console, 0 to 6:
 | `clock` | ten times a second, and with every picture while a speed run is measured (`TMX_MEASURE`), on the thread that hands the picture over: only read a number | the game's own time in seconds: the sum of the steps it really took. It stands in a pause and may jump at a new level. `tools/speed.py` compares it with the real time: a game that runs too fast or too slowly does not count |
 
 `first_port`, `where`, `scheme`, `in_match` read the game's memory while the game changes it. They must stand any value they find.
+
+### The page EXTRAS (`tricks.h`)
+
+Not in `GameFunctions`. A port that has extras sets `tricks::here = true` in a static start, gives the whole console paths of its own files that belong to the saved games to `tricks::files()`, puts the rows (`[extras]` on, levels, unlocked, weapons, invincible, ammo) on the page "Extras" of its options.cpp, and asks `tricks::on(tricks::AMMO)` where it does the thing. `on()` without a word: this start is one with extras. The kit does the rest: the choice is made once in a start and handed to the other programs of the game, saves lie in `user/extras`, no trophy is given. With two players on one PC the game's part has to keep its notes for each of them.
 
 **In tests:** a test of the game that starts the renderer or the runtime without `src/game.cpp` has to fill the entries that it needs by itself, above all `scaled_copy` and `card_stop` beside `card_start`. An entry that is forgotten is no error: the effects then simply never begin.
 

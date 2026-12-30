@@ -1,4 +1,4 @@
-My Game 1.0.4 - Steam Deck and Linux
+My Game 1.0.5 - Steam Deck and Linux
 ====================================================
 
 The PlayStation 3 game My Game (2006) as a native Linux program. It is made on your Steam Deck or Linux PC,

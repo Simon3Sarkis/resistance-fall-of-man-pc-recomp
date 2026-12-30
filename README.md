@@ -11,7 +11,7 @@
 
 <p align="center"><a href="https://recomplauncher.com/game/resistance-fall-of-man-pc-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
-<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="93% overall: Core game 94%, Platforms and input 91%, Performance 84%, Picture 96%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="94% overall: Core game 94%, Platforms and input 93%, Performance 84%, Picture 97%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
 
 **Resistance: Fall of Man on PC** is an unofficial, native Windows, Steam Deck and Linux port of the PlayStation 3 game (2006), made from your own copy. The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
 
@@ -61,11 +61,12 @@ contheone tested nearly every version, played the whole campaign, and found many
 | What | In short |
 |---|---|
 | **Picture** | up to 4K, any frame rate up to 240, 16:9 to 32:9, HDR (Windows), colours |
-| **Upscaling** | FSR 3 built in; DLSS as a download from NVIDIA; FSR 4 (Beta) and XeSS the same way (Windows) |
+| **Upscaling** | FSR 3 built in; DLSS as a download from NVIDIA; FSR 4 (Beta) and XeSS the same way (these two on Windows only) |
 | **Field of view** | up to 120 degrees, the weapon has its own if you like |
-| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without |
+| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without; the zoom as on the console or closer to newer games; settings for sticks that turn slowly |
 | **Haptics** | the PS3 game had no vibration at all: here shots, hits and explosions are felt, made from the game's own sounds |
 | **Sound** | stereo, 5.1 or 7.1, the game's own mix |
+| **Extras** | off at first: any level, all weapons, no end of ammunition, no damage; with a save of its own |
 | **Photo mode** | F3: the game stands still, the camera flies anywhere |
 | **Map packs** | optional, if you have the packs, their licence files and the updated EBOOT: Westmoreland, Camborne, Bracknell and Axbridge |
 | **Saved games** | yours from RPCS3 can come along (Windows) |
@@ -105,7 +106,7 @@ A guide with pictures lies in the download:
 
 <p align="center"><img src="docs/pictures/deck.jpg" alt="York on the Steam Deck" width="800"></p>
 
-There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. The game begins with a limit of 60 FPS there; without it our Steam Deck made 76 FPS on average in the heaviest place we know, at 10 W. Upscalers, HDR and taking over saves from RPCS3 are only in the Windows version.
+There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. The game begins with a limit of 60 FPS there; without it our Steam Deck made 76 FPS on average in the heaviest place we know, at 10 W. FSR 3 and DLSS are there too (DLSS has not been tried on a GeForce card under Linux yet); FSR 4, XeSS, HDR and taking over saves from RPCS3 are only in the Windows version.
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -115,7 +116,7 @@ There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-L
 - Long stairs are climbed a little faster above 30 FPS.
 - Matches and split screen have been tried much less than the campaign.
 - FSR 4 has not been tried on a real Radeon yet, and most tests ran on one PC and one Steam Deck.
-- The page CONTROLS of the game still shows a PlayStation 3 controller with its original buttons.
+- The page CONTROLS of the game shows your own buttons, but on the drawing of a PlayStation 3 controller.
 
 <img src="docs/divider.svg" alt="" width="100%">
 

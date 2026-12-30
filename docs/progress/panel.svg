@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Port progress: 93% overall">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Port progress: 94% overall">
   <defs>
     <linearGradient id="card-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#17222e"/>
@@ -49,8 +49,8 @@
 
     <!-- Overall progress ring -->
     <circle cx="156" cy="150" r="94" fill="none" stroke="#243547" stroke-width="16"/>
-    <circle cx="156" cy="150" r="94" fill="none" stroke="url(#ring-grad)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="93 100" transform="rotate(-90 156 150)"/>
-    <text x="156" y="158" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#f4f9fd">93%</text>
+    <circle cx="156" cy="150" r="94" fill="none" stroke="url(#ring-grad)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="94 100" transform="rotate(-90 156 150)"/>
+    <text x="156" y="158" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#f4f9fd">94%</text>
     <text x="156" y="192" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="2" fill="#92b4cf">OVERALL</text>
 
     <!-- Row 1 -->
@@ -62,8 +62,8 @@
     <!-- Row 2 -->
     <text x="344" y="106" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6f0f8">Platforms and input</text>
     <rect x="576" y="89" width="520" height="18" rx="9" fill="#213040"/>
-    <g clip-path="url(#bar-c2)"><rect x="576" y="89" width="474" height="18" rx="9" fill="url(#bar-grad)"/></g>
-    <text x="1166" y="106" text-anchor="end" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f4f9fd">91%</text>
+    <g clip-path="url(#bar-c2)"><rect x="576" y="89" width="485" height="18" rx="9" fill="url(#bar-grad)"/></g>
+    <text x="1166" y="106" text-anchor="end" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f4f9fd">93%</text>
 
     <!-- Row 3 -->
     <text x="344" y="158" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6f0f8">Performance</text>
@@ -74,8 +74,8 @@
     <!-- Row 4 -->
     <text x="344" y="210" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6f0f8">Picture</text>
     <rect x="576" y="193" width="520" height="18" rx="9" fill="#213040"/>
-    <g clip-path="url(#bar-c4)"><rect x="576" y="193" width="497" height="18" rx="9" fill="url(#bar-grad)"/></g>
-    <text x="1166" y="210" text-anchor="end" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f4f9fd">96%</text>
+    <g clip-path="url(#bar-c4)"><rect x="576" y="193" width="504" height="18" rx="9" fill="url(#bar-grad)"/></g>
+    <text x="1166" y="210" text-anchor="end" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#f4f9fd">97%</text>
 
     <!-- Row 5 -->
     <text x="344" y="262" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6f0f8">Player features</text>

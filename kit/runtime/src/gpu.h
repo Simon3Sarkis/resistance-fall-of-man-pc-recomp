@@ -105,11 +105,14 @@ struct TextureInfo {
 struct TextureLevel { u32 level, face, width, height, depth, row_bytes, rows; size_t at; };   // where it stands in the decoded data
 bool texture_info(const State&, u32 unit, bool vertex, TextureInfo& out);                     // false: the unit is off
 std::vector<u8> decode_texture(const State&, const TextureInfo&, std::vector<TextureLevel>& levels);              // tightly packed, host byte order, ready for vkCmdCopyBufferToImage (offsets multiples of 16)
+inline std::atomic<int> finer_slopes{ 0 };                               // the player's texture filtering, 2 to 16, 0 = as the game asks: the 3D scene's own pictures with several levels take the higher of the two (finer_slope). Never what is drawn (shadows, reflections), effects of the picture, menus or signs
 inline std::atomic<bool> cut_outs_fine{ false };                       // cut-outs of more than half (leaves, wire: cut_out) are looked up in the finest level of their picture at any distance. The smaller ones are averages, few of their pixels reach the threshold, and leaves get thin far away
 inline bool cut_out(const State& s) {                                  // the draw leaves out every pixel whose alpha does not reach a threshold above one half. The threshold is kept as the target is: bytes, halves or floats
     const u32 how = s(0x308) & 7, a = s(0x30C), t = s(0x208) & 31; return s(0x304) && (how == 4 || how == 6) && (t == 11 ? (a & 0xFFFF) > 0x3800 && (a & 0xFFFF) <= 0x7C00 : t == 12 || t == 13 ? s.f(0x30C) > 0.5f : (a & 0xFF) > 127);
 }
 VkSamplerCreateInfo sampler_info(const State&, u32 unit, bool vertex, const TextureInfo&);                       // border colours: the nearest of Vulkan's fixed ones; pNext is no pointer here: the colour itself (A R G B), if it is another one, else null; from bit 32 on, which of the four have a sign
+// The player's texture filtering, 2 to 16: only where the game looks softly and in several levels; not where it compares (shadow maps). The game's own stays where it is higher. A vertex program's textures are looked up hard, so they stay
+VkSamplerCreateInfo finer_slope(VkSamplerCreateInfo, int n);
 u64 content_hash(Memory&, Space, u32 offset, u32 bytes);              // fast (tens of GB/s where memory is in one piece): has a texture changed?
 struct Primitive { u32 first, count; };                               // one pair of a draw command (0x1814: arrays, 0x1824: indices)
 struct Geometry {                                                     // one draw between begin and end (0x1808), ready for the shader
