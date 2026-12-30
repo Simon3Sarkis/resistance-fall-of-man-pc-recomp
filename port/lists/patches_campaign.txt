@@ -215,3 +215,17 @@ C7AAC C01F0070 first ALWAYS ; the falling snow: streaks of 1/30 s, src/snow.cpp
 2AC020 60000000 first FPS ; the same, another state
 2ABAF4 60000000 first FPS ; the same, the picture in which the jump begins
 2AA98C 60000000 first FPS ; the way of this picture is worked out: as on the console, where a jump is 10 cm lower than with small steps
+; "Does a sight magnify?" at nine places (world, scenery, bodies): with World detail "high" the answer is always yes, so all is seen twice as far and nothing changes its shape when a player stops aiming. facts/zoom_places.py finds them
+67850 FF806000 first ALWAYS ; src/game.cpp, far_detail
+6AD1C FF806000 first ALWAYS ; src/game.cpp, far_detail
+6AEB0 FF806000 first ALWAYS ; src/game.cpp, far_detail
+73680 FF806000 first ALWAYS ; src/game.cpp, far_detail
+89004 FF806000 first ALWAYS ; src/game.cpp, far_detail
+96CA4 FF806000 first ALWAYS ; src/game.cpp, far_detail
+A2F24 FF806000 first ALWAYS ; src/game.cpp, far_detail
+A3114 FF806000 first ALWAYS ; src/game.cpp, far_detail
+11102C FF806000 first ALWAYS ; src/game.cpp, far_detail
+44A64 2F800000 first ALWAYS ; the button that ends it, src/game.cpp, film_new
+44AC8 2F800000 first ALWAYS ; the same, second controller
+44A54 2C0B0000 first ALWAYS ; was the film over the loading of a level seen before? src/game.cpp, skip_films
+2FE54 2FA30000 first ALWAYS ; was this film seen before? src/game.cpp, skip_films

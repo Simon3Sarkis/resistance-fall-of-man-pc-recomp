@@ -651,6 +651,12 @@
    "group": "Performance",
    "choices": [
     {
+     "label": "High",
+     "set": {
+      "picture/detail": "high"
+     }
+    },
+    {
      "label": "Original",
      "set": {
       "picture/detail": "original"
@@ -1212,9 +1218,68 @@
    }
   },
   {
+   "id": "language",
+   "label": "Language",
+   "help": "The language of texts and voices, after a new start. These pages: English, French and Spanish, at once.",
+   "group": "Display",
+   "choices": [
+    {
+     "label": "Automatic",
+     "set": {
+      "game/language": "auto"
+     }
+    },
+    {
+     "label": "English",
+     "set": {
+      "game/language": "english"
+     }
+    },
+    {
+     "label": "French",
+     "set": {
+      "game/language": "french"
+     }
+    },
+    {
+     "label": "Spanish",
+     "set": {
+      "game/language": "spanish"
+     }
+    },
+    {
+     "label": "German",
+     "set": {
+      "game/language": "german"
+     }
+    },
+    {
+     "label": "Italian",
+     "set": {
+      "game/language": "italian"
+     }
+    },
+    {
+     "label": "Dutch",
+     "set": {
+      "game/language": "dutch"
+     }
+    },
+    {
+     "label": "Portuguese",
+     "set": {
+      "game/language": "portuguese"
+     }
+    }
+   ],
+   "defaults": {
+    "game/language": "auto"
+   }
+  },
+  {
    "id": "skip_intro",
    "label": "Skip intro",
-   "help": "Straight to the main menu when the game starts. Films in the campaign are skipped with START, as on the console.",
+   "help": "Straight to the main menu when the game starts. For the films of the campaign see the next one.",
    "group": "Display",
    "choices": [
     {
@@ -1232,6 +1297,29 @@
    ],
    "defaults": {
     "game/skip_intro": "0"
+   }
+  },
+  {
+   "id": "skip_films",
+   "label": "Skip films",
+   "help": "START ends a film of the campaign.",
+   "group": "Display",
+   "choices": [
+    {
+     "label": "Films seen before (original)",
+     "set": {
+      "game/skip_films": "0"
+     }
+    },
+    {
+     "label": "Every film",
+     "set": {
+      "game/skip_films": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "game/skip_films": "0"
    }
   },
   {
@@ -2556,6 +2644,29 @@
    ],
    "defaults": {
     "picture/fps": "30"
+   }
+  },
+  {
+   "id": "even_frames",
+   "label": "Even frame times",
+   "help": "Evens out the pictures at a frame rate limit above 30 that this PC reaches. Costs up to one picture of delay.",
+   "group": "Performance",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "picture/even_frames": "0"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "picture/even_frames": "1"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/even_frames": "0"
    }
   },
   {

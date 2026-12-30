@@ -2,7 +2,8 @@ My Game - PC port: what is in it, and under which licence
 ========================================================================
 
 This port contains no program code, no sounds and no shaders of the game "My Game" (2006). All of that is
-made on your PC from your own copy. What there is of the game: the picture in the icon of the program (see below); in the
+made on your PC from your own copy. What there is of the game: the picture in the icon of the program (see below); the
+screenshots in the guide; in the
 lists of changes (tools\game\patches*.txt, repairs.txt) single instruction words, the old one and the new one; and lists of numbers that
 were learned while the game was played (tools\game\code.profdata: how often each part of its program runs; in the program:
 the states of the graphics chip). "My Game" and "PlayStation" are trademarks of Sony Interactive

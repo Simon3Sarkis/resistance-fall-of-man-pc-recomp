@@ -1,6 +1,6 @@
 """My Game (2006) for the general Linux setup (kit: linux_setup). Everything that is this game and no other: what the player's files have to look like, and the steps from them to the game's own code. The steps are those of build/made/prepare.txt (Windows)."""
 from words import _
-TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.3'; SAME_DISCS = ('BCUS98107',)      # the USA disc: the same two programs
+TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.4'; SAME_DISCS = ('BCUS98107',)      # the USA disc: the same two programs
 PAGE = 'Simon3Sarkis/resistance-fall-of-man-pc-recomp'                 # the public page with the releases: "Check for updates" looks there
 CODE = 'tmx_code.so'                                                   # the player's half: the game's own two programs, translated and compiled here
 EDITION = 'My Game, European edition (BCES00001)'; SOUNDS_LIKE = ('resistancefallofman',)
@@ -44,6 +44,7 @@ LINK = '-shared -Bsymbolic --gc-sections --no-undefined -z now -z relro --build-
 def PROFILE(version): return 'profile.profdata'                        # how often which piece of code runs, for a faster result
 LEAST_FILES, LEAST_BYTES, MARK = 600, 20_000_000, b'tmx_game_code\0'
 KEEP = ('exe',)                                                        # of the working folder, into data/ of the installation
+CLASSIC = dict(button_layout='original', zoom_button='toggle', crouch_button='hold')      # what the setup writes down when the player wants the console's controls
 SAVE = None                                                            # saves of RPCS3 are not brought over yet
 # ---- how long the parts take on a Steam Deck, in seconds: for the bar and the time left
 SECONDS = dict(rpcs3=8, update=0, decrypt=2, translate=45, compile=700, disc=80, finish=5, shaders=15)
