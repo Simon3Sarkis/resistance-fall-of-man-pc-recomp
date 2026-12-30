@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="34" viewBox="0 0 640 34" role="img" aria-label="93% overall">
+  <defs>
+    <linearGradient id="bg-overall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#222a33"/>
+      <stop offset="100%" stop-color="#171d24"/>
+    </linearGradient>
+    <linearGradient id="fill-overall" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#355f80"/>
+      <stop offset="100%" stop-color="#528ab5"/>
+    </linearGradient>
+    <linearGradient id="sheen-overall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="chev-overall" width="14" height="12" patternUnits="userSpaceOnUse">
+      <path d="M2,1.5 L7.5,6 L2,10.5" fill="none" stroke="#e4f2fc" stroke-opacity="0.13" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </pattern>
+    <clipPath id="clip-overall">
+      <rect width="640" height="34" rx="6"/>
+    </clipPath>
+    <clipPath id="fclip-overall">
+      <rect width="595" height="34"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip-overall)">
+    <rect width="640" height="34" fill="url(#bg-overall)"/>
+    <g clip-path="url(#fclip-overall)">
+      <rect width="595" height="34" fill="url(#fill-overall)"/>
+      <rect width="595" height="34" fill="url(#chev-overall)"/>
+      <rect x="595" y="0" width="1.8" height="34" transform="translate(-1.8,0)" fill="#f0c389" fill-opacity="0.78"/>
+    </g>
+    <rect width="640" height="45%" fill="url(#sheen-overall)"/>
+    <rect width="640" height="34" rx="6" fill="none" stroke="#8aa8c2" stroke-opacity="0.32" stroke-width="1.2"/>
+  </g>
+  <text x="50%" y="22.8" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#0d1218" stroke="#0d1218" stroke-width="2.4" stroke-linejoin="round" stroke-opacity="0.88" aria-hidden="true">93% overall</text>
+  <text x="50%" y="22.8" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f7fbff">93% overall</text>
+</svg>

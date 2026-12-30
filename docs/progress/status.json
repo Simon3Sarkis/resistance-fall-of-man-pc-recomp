@@ -1,0 +1,173 @@
+{
+ "version": "1.0.4",
+ "summary": "The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open.",
+ "areas": [
+  {
+   "name": "Core game",
+   "share": 45,
+   "parts": [
+    {
+     "name": "Recompiler and runtime",
+     "progress": 100,
+     "weight": 3,
+     "text": "The program runs natively on the PC, from European (BCES00001) and USA (BCUS98107) copies. There is no play over the internet."
+    },
+    {
+     "name": "Vulkan renderer",
+     "progress": 90,
+     "weight": 3,
+     "text": "Draws the game up to 4K, with more detail in the distance if you like. Open: now and then the graphics driver loses the card when a scene begins."
+    },
+    {
+     "name": "Campaign and matches",
+     "progress": 90,
+     "weight": 3,
+     "text": "The full campaign was played through, and split screen, local matches, 44 skill points and optional map packs work. Open: matches and split screen have been tried much less than the campaign, and a level 2 health-regen bug is open ([#3](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/3))."
+    },
+    {
+     "name": "Sound",
+     "progress": 100,
+     "weight": 2,
+     "text": "Stereo, 5.1 and 7.1 with the game's own mix."
+    },
+    {
+     "name": "Game files setup",
+     "progress": 90,
+     "weight": 2,
+     "text": "One-folder setup extracts and builds your copy, can fetch RPCS3 and PS3 system software, and supports optional map packs. Open: an installation failure report ([#7](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/7))."
+    },
+    {
+     "name": "Languages",
+     "progress": 100,
+     "weight": 1,
+     "text": "Version 1.0.4 added English, French, German, Italian and Spanish for texts and voices, plus Dutch and Portuguese for texts."
+    }
+   ],
+   "value": 94.28571428571429
+  },
+  {
+   "name": "Platforms and input",
+   "share": 15,
+   "parts": [
+    {
+     "name": "Windows",
+     "progress": 95,
+     "weight": 3,
+     "text": "The main version, for Windows 10 and 11. Most tests ran on one PC."
+    },
+    {
+     "name": "Steam Deck and Linux",
+     "progress": 85,
+     "weight": 3,
+     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, averaging 76 FPS uncapped at 10 W in the heaviest known Steam Deck scene. Upscalers, HDR and RPCS3 save import are Windows only."
+    },
+    {
+     "name": "Controllers, keyboard and mouse",
+     "progress": 90,
+     "weight": 2,
+     "text": "Keyboard, mouse and controllers work with modern or classic PS3 bindings, matching prompts and consistent sight aiming. Open: the game's CONTROLS page still shows a PS3 controller with original buttons."
+    },
+    {
+     "name": "Haptics",
+     "progress": 100,
+     "weight": 1,
+     "text": "Synthesizes vibration for shots, hits and explosions from the game's own sounds, where the PS3 original had none."
+    }
+   ],
+   "value": 91.11111111111111
+  },
+  {
+   "name": "Performance",
+   "share": 15,
+   "parts": [
+    {
+     "name": "High frame rates",
+     "progress": 90,
+     "weight": 3,
+     "text": "Supports up to 240 FPS, and 1.0.4 brought enemy and ally fire rates close to console pace. Open: long stairs are climbed a little faster above 30 FPS."
+    },
+    {
+     "name": "Frame pacing",
+     "progress": 80,
+     "weight": 2,
+     "text": "Version 1.0.4 fixed late frame preparation with vertical sync on a PC with power to spare, while the issue remains open ([#11](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/11))."
+    },
+    {
+     "name": "Heavy scenes and Steam Deck",
+     "progress": 80,
+     "weight": 2,
+     "text": "Runs at 60 FPS capped (76 FPS uncapped at 10 W) in the heaviest tested Steam Deck scene, and World detail: High costs up to a fifth of speed. Open: large FPS drops reported in level 2 on an NVIDIA GPU ([#3](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/3))."
+    }
+   ],
+   "value": 84.28571428571429
+  },
+  {
+   "name": "Picture",
+   "share": 12,
+   "parts": [
+    {
+     "name": "Resolution and widescreen",
+     "progress": 100,
+     "weight": 3,
+     "text": "Runs up to 4K with 16:9 to 32:9 aspect ratios across the game."
+    },
+    {
+     "name": "Upscaling",
+     "progress": 85,
+     "weight": 3,
+     "text": "FSR 3 is built in on Windows, with optional NVIDIA DLSS, Intel XeSS and AMD FSR 4 (Beta) downloads. Open: FSR 4 has not been tried on a real Radeon card yet, and Linux has no upscalers."
+    },
+    {
+     "name": "HDR and colours",
+     "progress": 100,
+     "weight": 2,
+     "text": "Colour settings everywhere, HDR on Windows."
+    },
+    {
+     "name": "Field of view and world detail",
+     "progress": 100,
+     "weight": 2,
+     "text": "Field of view up to 120 degrees, the weapon has its own if you like, and World detail: High draws the campaign twice as far."
+    }
+   ],
+   "value": 95.5
+  },
+  {
+   "name": "Player features",
+   "share": 13,
+   "parts": [
+    {
+     "name": "PC settings and film skipping",
+     "progress": 100,
+     "weight": 3,
+     "text": "All options live under OPTIONS, PC SETTINGS in the game's own menu, including skipping every film."
+    },
+    {
+     "name": "Built-in updates",
+     "progress": 100,
+     "weight": 2,
+     "text": "Check for updates inside the game shows what is new and installs the update."
+    },
+    {
+     "name": "Photo mode",
+     "progress": 100,
+     "weight": 2,
+     "text": "F3 pauses the game and lets the camera fly anywhere."
+    },
+    {
+     "name": "Saved games",
+     "progress": 95,
+     "weight": 2,
+     "text": "Saves from RPCS3 can come along on Windows, not yet on Linux."
+    },
+    {
+     "name": "Problem reports",
+     "progress": 100,
+     "weight": 1,
+     "text": "Save a report works in-game and in the Windows configuration tool and lists the slowest places encountered; Linux uses log files."
+    }
+   ],
+   "value": 99.0
+  }
+ ]
+}

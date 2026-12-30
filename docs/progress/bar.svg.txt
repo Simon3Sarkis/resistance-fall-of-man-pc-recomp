@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{T}">
+  <defs>
+    <linearGradient id="bg-{ID}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#222a33"/>
+      <stop offset="100%" stop-color="#171d24"/>
+    </linearGradient>
+    <linearGradient id="fill-{ID}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#355f80"/>
+      <stop offset="100%" stop-color="#528ab5"/>
+    </linearGradient>
+    <linearGradient id="sheen-{ID}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="chev-{ID}" width="14" height="12" patternUnits="userSpaceOnUse">
+      <path d="M2,1.5 L7.5,6 L2,10.5" fill="none" stroke="#e4f2fc" stroke-opacity="0.13" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </pattern>
+    <clipPath id="clip-{ID}">
+      <rect width="{W}" height="{H}" rx="6"/>
+    </clipPath>
+    <clipPath id="fclip-{ID}">
+      <rect width="{F}" height="{H}"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip-{ID})">
+    <rect width="{W}" height="{H}" fill="url(#bg-{ID})"/>
+    <g clip-path="url(#fclip-{ID})">
+      <rect width="{F}" height="{H}" fill="url(#fill-{ID})"/>
+      <rect width="{F}" height="{H}" fill="url(#chev-{ID})"/>
+      <rect x="{F}" y="0" width="1.8" height="{H}" transform="translate(-1.8,0)" fill="#f0c389" fill-opacity="0.78"/>
+    </g>
+    <rect width="{W}" height="45%" fill="url(#sheen-{ID})"/>
+    <rect width="{W}" height="{H}" rx="6" fill="none" stroke="#8aa8c2" stroke-opacity="0.32" stroke-width="1.2"/>
+  </g>
+  <text x="50%" y="{Y}" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="{S}" font-weight="700" fill="#0d1218" stroke="#0d1218" stroke-width="2.4" stroke-linejoin="round" stroke-opacity="0.88" aria-hidden="true">{T}</text>
+  <text x="50%" y="{Y}" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="{S}" font-weight="700" fill="#f7fbff">{T}</text>
+</svg>

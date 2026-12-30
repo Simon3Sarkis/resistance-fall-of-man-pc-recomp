@@ -1,44 +1,58 @@
-<div align="center">
+<p align="center"><img src="docs/banner.jpg" alt="Resistance: Fall of Man on PC" width="100%"></p>
 
-<img src="docs/pictures/icon.png" width="96" alt="">
+<p align="center">
+<a href="../../releases/latest"><img src="docs/buttons/download.svg" alt="Download" height="40"></a>
+<a href="#install"><img src="docs/buttons/how-to-install.svg" alt="How to install" height="40"></a>
+<a href="#what-is-in-it"><img src="docs/buttons/what-is-in-it.svg" alt="What is in it" height="40"></a>
+<a href="#steam-deck-and-linux"><img src="docs/buttons/steam-deck-and-linux.svg" alt="Steam Deck and Linux" height="40"></a>
+<a href="docs/STATUS.md"><img src="docs/buttons/status.svg" alt="Status" height="40"></a>
+<a href="#something-is-wrong"><img src="docs/buttons/report-a-problem.svg" alt="Report a problem" height="40"></a>
+</p>
 
-# Resistance: Fall of Man on PC
+<p align="center"><a href="https://recomplauncher.com/game/resistance-fall-of-man-pc-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
-**A native Windows, Steam Deck and Linux port of the PlayStation 3 game, made from your own copy.**
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="93% overall: Core game 94%, Platforms and input 91%, Performance 84%, Picture 96%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
 
-[**Download**](../../releases/latest) · [How to install](#install) · [What is in it](#what-is-in-it) · [Steam Deck and Linux](#steam-deck-and-linux) · [Report a problem](#something-is-wrong)
+**Resistance: Fall of Man on PC** is an unofficial, native Windows, Steam Deck and Linux port of the PlayStation 3 game (2006), made from your own copy. The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
 
-<img src="docs/pictures/hero.jpg" alt="Resistance: Fall of Man on PC">
+> [!IMPORTANT]
+> **Bring your own game.** You need your own copy of the game, the European (BCES00001) or USA edition (BCUS98107). There is no program code, no sound and no key of the game here, only the screenshots on this page.
 
-</div>
+> [!NOTE]
+> Most tests ran on one PC and one Steam Deck, and matches and split screen have been tried much less than the campaign. See [Known problems](#known-problems) for open faults.
 
 ## THANK YOU SO MUCH, [CONTHEONE](https://github.com/contheone), FOR ALL YOUR TESTING. IT HELPED A LOT!
 
 contheone tested nearly every version, played the whole campaign, and found many of the faults: the standstill between a film and the next level, keys that stayed down, the moving fog, the field of view of the weapon, the weapon wheel, the sound of the Slipskulls, the snow, and aiming through a sight.
 
-An unofficial port of Resistance: Fall of Man (2006). The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
-
-> **You need your own copy of the game,** the European (BCES00001) or USA edition (BCUS98107). There is no program code, no sound and no key of the game here, only the screenshots on this page.
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Pictures
 
-<table>
-<tr>
-<td width="50%"><img src="docs/pictures/york.jpg" alt="York"><br><sub>York</sub></td>
-<td width="50%"><img src="docs/pictures/fight.jpg" alt="Under fire in Manchester"><br><sub>Under fire in Manchester</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/pictures/snow.jpg" alt="Snow in London"><br><sub>"Burning Bridges": snow in London</sub></td>
-<td width="50%"><img src="docs/pictures/bristol.jpg" alt="Bristol"><br><sub>Bristol</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/pictures/stalker.jpg" alt="In a Stalker on the frozen Thames"><br><sub>In a Stalker on the frozen Thames</sub></td>
-<td width="50%"><img src="docs/pictures/nottingham.jpg" alt="Nottingham"><br><sub>Nottingham</sub></td>
-</tr>
-<tr>
-<td colspan="2"><img src="docs/pictures/split.jpg" alt="Two players on one screen, in York"><br><sub>Two players on one screen, in York</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/pictures/york.jpg" alt="York" width="49%">
+  <img src="docs/pictures/fight.jpg" alt="Under fire in Manchester" width="49%">
+  <br><sub>York · Under fire in Manchester</sub>
+</p>
+
+<p align="center">
+  <img src="docs/pictures/snow.jpg" alt="Snow in London" width="49%">
+  <img src="docs/pictures/bristol.jpg" alt="Bristol" width="49%">
+  <br><sub>"Burning Bridges": snow in London · Bristol</sub>
+</p>
+
+<p align="center">
+  <img src="docs/pictures/stalker.jpg" alt="In a Stalker on the frozen Thames" width="49%">
+  <img src="docs/pictures/nottingham.jpg" alt="Nottingham" width="49%">
+  <br><sub>In a Stalker on the frozen Thames · Nottingham</sub>
+</p>
+
+<p align="center">
+  <img src="docs/pictures/split.jpg" alt="Two players on one screen, in York" width="100%">
+  <br><sub>Two players on one screen, in York</sub>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## What is in it
 
@@ -59,16 +73,17 @@ An unofficial port of Resistance: Fall of Man (2006). The game's program is tran
 
 All of it is in the game's own menu, under OPTIONS, PC SETTINGS:
 
-<table>
-<tr>
-<td width="50%"><img src="docs/pictures/settings.jpg" alt="PC SETTINGS"><br><sub>PC SETTINGS</sub></td>
-<td width="50%"><img src="docs/pictures/photo.jpg" alt="Photo mode"><br><sub>Photo mode</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/pictures/settings.jpg" alt="PC SETTINGS" width="49%">
+  <img src="docs/pictures/photo.jpg" alt="Photo mode" width="49%">
+  <br><sub>PC SETTINGS · Photo mode</sub>
+</p>
 
 **21:9**
 
 <img src="docs/pictures/wide.jpg" alt="The game in 21:9">
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Install
 
@@ -84,11 +99,15 @@ A guide with pictures lies in the download:
 
 **Map packs:** put your packs (`.pkg`), their licence files (`.rap`) and the updated EBOOT (`.elf`) into the same folder. The setup has an optional row for them, now or later.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Steam Deck and Linux
 
 <p align="center"><img src="docs/pictures/deck.jpg" alt="York on the Steam Deck" width="800"></p>
 
 There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. The game begins with a limit of 60 FPS there; without it our Steam Deck made 76 FPS on average in the heaviest place we know, at 10 W. Upscalers, HDR and taking over saves from RPCS3 are only in the Windows version.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Known problems
 
@@ -98,9 +117,13 @@ There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-L
 - FSR 4 has not been tried on a real Radeon yet, and most tests ran on one PC and one Steam Deck.
 - The page CONTROLS of the game still shows a PlayStation 3 controller with its original buttons.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Something is wrong?
 
 In the game: OPTIONS, PC SETTINGS, SYSTEM, **SAVE A REPORT**. If the game does not start: "Resistance Fall of Man Configuration", SAVE A REPORT (both Windows). [Open an issue](../../issues) with that file, and write what happened, in which level and place. Never attach anything else out of the folder `recompdata`: it holds parts of the game.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## For the curious
 
@@ -131,6 +154,8 @@ python ../kit/launcher/build.py program config --input-layer
 `kit/README.md` and `kit/docs/INTERFACE.md` explain the names and files. The folder for Linux is `port/linux`, its setup `kit/linux_setup` (`kit/docs/LINUX_SETUP.md`).
 
 </details>
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Licence and thanks
 
