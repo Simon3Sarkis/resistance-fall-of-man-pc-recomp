@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open. As of version 1.0.5. The numbers are our own estimates, not measurements: they say how finished a part is, with what is still open.
+The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open. As of version 1.0.6. The numbers are our own estimates, not measurements: they say how finished a part is, with what is still open.
 
 The overall bar in the README is the weighted mean of the areas (their share stands in the heading), and an area is the weighted mean of its parts: x1 an extra, x2 important, x3 essential.
 

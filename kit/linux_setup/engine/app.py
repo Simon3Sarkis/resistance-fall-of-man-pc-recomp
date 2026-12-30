@@ -47,7 +47,7 @@ class Setup:
     def look(self, tell=lambda *a: None, stop=lambda: False):
         self.old = [] if self.only_here and not self.to_chosen else D.found(); not_in = [BIN, *self.old, *([self.to_chosen] if self.to_chosen else [])]; self.found = find.Finder(game, self.folder, desk.HOME, tell, stop, only_here=self.only_here, not_in=not_in).look()
         for d in self.found.get('installed', []):
-            if d not in self.old: self.old.append(d)
+            if d not in self.old and D.installed_at(d): self.old.append(d)
         for k, p in self.hand.items():                                 # what the player has chosen themself stays chosen
             if p.exists(): self.found[k] = one(k, p)
         return self.found
@@ -58,11 +58,11 @@ class Setup:
     def install(self, tell=lambda *a: None, stop=lambda: False, jobs=None):
         f = self.found or {}; parts = {k: (f.get(k) or None) for k in ('game', 'rpcs3', 'system')} | dict(update=(f.get('update') or None) if self.with_update else None, extra=f.get('extra') or None); i = build.Install(game, BIN, self.to(), parts, tell, stop, log, jobs, self.shaders); i.repair = self.repair; return i
     def lacks(self): return self.install().lacks()
-    def is_update(self): return bool(build.listed(self.to()))
+    def is_update(self): return bool(self.install().had)
     def missing(self):                                                 # what "Get what is missing" would bring
         l = self.lacks(); r = [k for k in ('rpcs3', 'system') if k in l]; p = self.found['rpcs3']
         if 'rpcs3' not in r and p and self.found['system'] and getattr(self.found['system'], 'pup', False) and p.build and p.build < rpcs3.NEW_ENOUGH: r.append('rpcs3')
-        if game.UPDATE and self.with_update and not self.found['update'] and not self.install().have('data/game/update/') and not (self.is_update() and build.listed(self.to()).get('game') != game.UPDATE): r.append('update')
+        if game.UPDATE and self.with_update and not self.found['update'] and not self.install().have('data/game/update/') and not (self.is_update() and self.install().had.get('game') != game.UPDATE): r.append('update')
         return r
     def get(self, what, tell, stop):
         L = [p for k in what for p in game.PARCELS[k]]; all_ = sum(p['bytes'] for p in L); done = 0; to = self.folder / 'Downloaded'
@@ -86,7 +86,7 @@ def say_lines(f, s):                                                   # for --l
     for k in ('game', 'rpcs3', 'system', 'update', 'extra'):
         l = f.get(k)
         if l is not None: r[k] = dict(state=l.state, text=l.text, more=l.more, at=str(l.at) if l.at else None)
-    return r | dict(note=f.get('note', ''), folders=f.get('folders', 0), to=str(s.to()), over=build.listed(s.to()).get('version'), lacks=s.lacks(), could_get=s.missing())
+    return r | dict(note=f.get('note', ''), folders=f.get('folders', 0), to=str(s.to()), over=s.install().had.get('version'), lacks=s.lacks(), could_get=s.missing())
 STEPS = dict(get='Getting the new version', rpcs3='Getting RPCS3 ready', update='Unpacking the update', decrypt='Decrypting', translate='Translating the game', compile='Compiling the game for this device', disc='Copying the game', finish='Putting everything in its place', shaders='Preparing the graphics')
 def one(k, p):                                                         # the line for a single thing that was chosen by hand
     p = Path(p); f = find.Finder(game, p if p.is_dir() else p.parent, only_here=True, deep=3)
@@ -110,15 +110,17 @@ def text(a):
         if last[0] != (k := (step, int(share * 50))): last[0] = k; print(f'{share * 100:5.1f} %  {step:9} {detail}' + ('' if left is None else f'   {left:.0f} s left'), flush=True)
     try:
         if w := cannot(): raise build.No(w)
+        if w := desk.another_game(s.to(), game): raise build.No(w)     # before anything is brought
         if has('--download') and (m := s.missing()): s.get(m, tell, stop); s.look(stop=stop)
         lacks = s.lacks()
         if lacks: print(json.dumps(say_lines(s.found, s), ensure_ascii=False, indent=1)); print('missing:', ', '.join(lacks)); return 3
-        to = s.to_chosen = s.to(); log.to = to; D.remember(to)
-        if w := desk.usable(to) or ('' if launcher else desk.others_things(to)): raise build.No(w)
+        to = s.to_chosen = s.to()
+        if w := desk.usable(to) or (desk.another_game(to, game) if launcher else desk.others_things(to, game)): raise build.No(w)
         if D.running(): raise build.No(_('{GAME} is running. Close it first.'))
-        log.open(to); log(about_device()[0]); t = time.time(); s.install(tell, stop, int(after('--jobs', 0)) or None).run(); log(f'installed in {time.time() - t:.0f} s')
+        log.to = to; D.remember(to); log.open(to); log(about_device()[0]); t = time.time(); i = s.install(tell, stop, int(after('--jobs', 0)) or None); i.run(); log(f'installed in {time.time() - t:.0f} s')
         if has('--no-steam') or launcher: D.write_entry(to)
         elif 1: D.menu(to); print(D.steam(to) or 'in Steam')
+        if i.left: print(i.left_words())
         print(f'installed into {to} in {time.time() - t:.0f} s'); return 0
     except build.No as e: log(f'No: {e}'); print(e); return 1
     except (ps3.Stopped, KeyboardInterrupt): log('stopped'); print('stopped'); return 2
@@ -133,6 +135,7 @@ def main():
     if a[:1] == ['--first-save']: saves and saves.first(a[1], a[2]); return 0
     if a[:2] == ['--new-version', 'raw']: code, b = newer.raw(); sys.stdout.buffer.write(b); sys.stdout.flush(); return code
     if a[:2] == ['--new-version', 'maker']: return newer.maker(*a[2:5])
+    if BIN.parent.parent.name == 'unpacked' and '--to' in a and (w := desk.another_game(a[a.index('--to') + 1], game)): print(w); return 1
     if BIN.parent.parent.name == 'unpacked' and '--to' in a and not newer.hold(a[a.index('--to') + 1]): print(_('A setup is working on a new version already.')); return 1      # this is the setup of a new version, started by the one before
     if a[:1] == ['--new-version'] and '--text' in a: return new_version_as_text(a)
     if '--install' in a or '--look' in a or '--prepare' in a: return text(a)

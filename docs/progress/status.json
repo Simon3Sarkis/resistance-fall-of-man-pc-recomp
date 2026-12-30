@@ -1,5 +1,5 @@
 {
- "version": "1.0.5",
+ "version": "1.0.6",
  "summary": "The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open.",
  "areas": [
   {
