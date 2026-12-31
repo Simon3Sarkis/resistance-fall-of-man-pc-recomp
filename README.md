@@ -164,6 +164,6 @@ The project's own code: GPL-3.0 (`LICENSE`), with an additional permission for N
 
 Thanks to the RPCS3 project, whose program decrypts your own copy, and to [contheone](https://github.com/contheone) for the testing.
 
-If you like it, you can [support the project](https://buymeacoffee.com/cfkxws1i6i).
+If you like it, you can [support the project](https://buymeacoffee.com/cfkxws1i6i) on Buy Me a Coffee or [Ko-fi](https://ko-fi.com/simon70526).
 
 A fan project. It has nothing to do with Sony or Insomniac Games and is not approved by them. "Resistance: Fall of Man" and "PlayStation" are trademarks of Sony Interactive Entertainment.
