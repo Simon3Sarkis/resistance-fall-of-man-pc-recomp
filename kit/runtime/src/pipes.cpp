@@ -282,8 +282,9 @@ void pipes_halt() { halted = true; SetPriorityClass(GetCurrentProcess(), ABOVE_N
 static void finish() {
     { std::lock_guard l(work_lock); ending = true; work_there.notify_all(); } for (auto& t : pool) t.join(); pool.clear();
 }
+std::atomic<u32> stop_steps{ 0 };
 static void drop() {
-    VkDevice d = device.device; for (auto& [k, p] : pipes) { if (p->now != p->linked) vkDestroyPipeline(d, p->now, nullptr); vkDestroyPipeline(d, p->linked, nullptr); } for (auto& [k, p] : outputs) vkDestroyPipeline(d, p, nullptr); for (auto& [k, g] : generals) vkDestroyPipeline(d, g->made, nullptr); for (VkPipeline& p : inputs) { vkDestroyPipeline(d, p, nullptr); p = VK_NULL_HANDLE; } vkDestroyPipeline(d, nothing.made, nullptr); nothing.made = VK_NULL_HANDLE; nothing.tried = false;
+    VkDevice d = device.device; for (auto& [k, p] : pipes) { stop_steps++; if (p->now != p->linked) vkDestroyPipeline(d, p->now, nullptr); vkDestroyPipeline(d, p->linked, nullptr); } for (auto& [k, p] : outputs) vkDestroyPipeline(d, p, nullptr); for (auto& [k, g] : generals) stop_steps++, vkDestroyPipeline(d, g->made, nullptr); for (VkPipeline& p : inputs) { vkDestroyPipeline(d, p, nullptr); p = VK_NULL_HANDLE; } vkDestroyPipeline(d, nothing.made, nullptr); nothing.made = VK_NULL_HANDLE; nothing.tried = false;
     for (auto& [k, v] : vertex_parts) vkDestroyShaderModule(d, v->module.made, nullptr); for (auto& [k, f] : fragment_parts) vkDestroyShaderModule(d, f->module.made, nullptr); vkDestroyShaderModule(d, clear_vs->module.made, nullptr); vkDestroyShaderModule(d, clear_fs->module.made, nullptr); delete clear_vs; delete clear_fs; vkDestroyPipelineLayout(d, clears, nullptr); vkDestroyPipelineCache(d, late_cache, nullptr); late_cache = VK_NULL_HANDLE;
     near_vertex = {}; near_fragment = {}; pipes.clear(); outputs.clear(); generals.clear(); vertex_parts.clear(); fragment_parts.clear(); programs.clear(); in_floats_too.clear(); floats_asked = false; met.clear(); met_numbers.clear(); met_new = false; by_code[0].clear(); by_code[1].clear(); recipes.clear(); known.clear(); learned.clear(); wanted.clear(); jobs.clear();
 }

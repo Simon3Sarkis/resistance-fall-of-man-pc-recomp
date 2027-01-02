@@ -3,7 +3,7 @@ Hidden windows with a pretended screen (--screen DPI,WIDTH,HEIGHT; the room is w
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-R, O = (Path(x).resolve() for x in sys.argv[1:3]); exe = str(R / 'Twisted Metal.exe'); O.mkdir(parents=True, exist_ok=True)
+R, O = (Path(x).resolve() for x in sys.argv[1:3]); exe = str(next(x for x in sorted(R.glob('*.exe')) if 'Configuration' not in x.name)); O.mkdir(parents=True, exist_ok=True)
 SCREENS = [(96, 1920, 1032), (168, 1920, 1032), (192, 1920, 1032), (240, 1920, 1032), (216, 2560, 1392), (240, 2560, 1392), (120, 1366, 720), (144, 1366, 720), (96, 1024, 560), (144, 3840, 2112)]
 def one(s):
     dpi, w, h = s; d = O / f'{w}x{h}_{dpi * 100 // 96}'; d.mkdir(exist_ok=True); r = subprocess.run([exe, '--hidden', '--root', str(R), '--data', str(d / 'data'), '--snap', str(d), '--screen', f'{dpi},{w},{h}', '--setup-stay'], timeout=60, capture_output=True, env=dict(os.environ, TMX_SOUND='0')); s = (d / 'data/logs/setup.txt').read_text(encoding='utf8', errors='replace')

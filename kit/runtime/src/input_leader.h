@@ -10,6 +10,7 @@ public:
     bool at(float px, float py, double t) { if (!placed || t - at_since > MOMENT) { ax = px; ay = py; at_since = t; placed = true; } if (!way(px - ax, py - ay, t, PIXELS)) return false; ax = px; ay = py; at_since = t; return true; }      // the pointer's place in the window, for devices that tell no steps
     void clicked(double) { mouse = true; }
     void pad(double t) { mouse = false; pad_at = t; x = y = 0; since = t; placed = false; }      // a button went down, a stick or trigger was pushed far. What drifts, is held or is only tilted never comes here (input_devices.cpp)
+    void holds(double t) { if (!mouse) pad_at = t; }                                              // a stick is out of its middle or a button is down on the controller that leads: hands are on it, so a knock at the desk needs MORE too
     void drives(double t) { mouse = false; x = y = 0; since = t; placed = false; }              // a key of the keyboard, in play
     static constexpr double MOMENT = 0.4, FRESH = 0.5; static constexpr float COUNTS = 16, PIXELS = 6, MORE = 4;       // a controller used within FRESH: the mouse needs MORE of the way, so a knock at the table does not take over in the middle of a press
 private:

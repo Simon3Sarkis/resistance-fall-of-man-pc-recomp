@@ -15,7 +15,7 @@ struct Pad { uint8_t press[16]; uint8_t stick[4]; uint16_t motion[4]; };   // pr
 // ---- what a player can bind: the same 24, then the game's own actions, which lead to the right button in each of the game's three control schemes, then the menus
 enum Target : uint8_t {
     T_FORWARD = INPUTS, T_BACK, T_LEFT, T_RIGHT, T_TIGHT_TURN, T_TURBO, T_JUMP, T_BRAKE, T_DASH, T_FIRE, T_SIDEARM, T_PREVIOUS, T_NEXT, T_SPECIAL, T_TARGET, T_FREEZE, T_SHIELD, T_REAR, T_MINE,
-    T_RISE, T_SINK, T_LOOK_LEFT, T_LOOK_RIGHT, T_LOOK_UP, T_LOOK_DOWN, T_CAMERA, T_PAUSE, T_LIGHTS, T_DOORS, T_DETONATE, T_LEAN_BACK, T_LEAN_FORWARD, T_PHOTO,
+    T_RISE, T_SINK, T_LOOK_LEFT, T_LOOK_RIGHT, T_LOOK_UP, T_LOOK_DOWN, T_CAMERA, T_PAUSE, T_LIGHTS, T_DOORS, T_DETONATE, T_LEAN_BACK, T_LEAN_FORWARD, T_PHOTO, T_GYRO,
     T_MENU_UP, T_MENU_DOWN, T_MENU_LEFT, T_MENU_RIGHT, T_MENU_OK, T_MENU_BACK, T_MENU_X, T_MENU_Y, T_MENU_L, T_MENU_R, T_MENU_START, T_MENU_SELECT, T_MENU_L2, T_MENU_R2, T_MENU_SCROLL_UP, T_MENU_SCROLL_DOWN, TARGETS
 };
 enum Where : uint8_t { IN_CAR, IN_HELICOPTER, AT_GUN, IN_MENU, IN_SHOT, IN_AIM };   // what a key means depends on it. AT_GUN: a turret of a friend's Juggernaut, the right stick aims. IN_SHOT: something fired that is steered (gurney, rat rocket), its speed is the right stick. IN_AIM: the game turns the view by the way of the mouse itself (take_mouse), no stick is moved
@@ -26,10 +26,10 @@ enum Scheme : uint8_t { CLASSIC, DUAL_STICK, RACE };                  // the gam
 
 // ---- devices
 enum Pictures : uint8_t { PLAYSTATION, XBOX, NINTENDO, KEYBOARD, PICTURE_SETS };   // PlayStation is the game's own set
-enum Kind : uint8_t { OTHER_PAD, XBOX_360, XBOX_ONE, DUALSHOCK_3, DUALSHOCK_4, DUALSENSE, SWITCH_PRO, JOYCON_PAIR, JOYCON_LEFT, JOYCON_RIGHT, STEAM, KEYS, KINDS };   // XBOX_ONE: One, Elite, Series
+enum Kind : uint8_t { OTHER_PAD, XBOX_360, XBOX_ONE, DUALSHOCK_3, DUALSHOCK_4, DUALSENSE, SWITCH_PRO, JOYCON_PAIR, JOYCON_LEFT, JOYCON_RIGHT, STEAM, SWITCH_PRO_2, KEYS, KINDS };   // XBOX_ONE: One, Elite, Series
 struct Device {
     uint32_t id; std::string name; Kind kind; Pictures pictures; int port;   // port: 0.. = player 1.., -1 = none
-    bool rumble, trigger_rumble, adaptive_triggers, light, motion, pressure, wireless; int battery; bool twin = false, steam = false, deck = false;   // steam: it comes by way of Steam Input; deck: the Steam Deck's own. battery: percent, -1 = not known. twin: another program shows this controller a second time, this one is not used (input_double.h)
+    bool rumble, trigger_rumble, adaptive_triggers, light, motion, pressure, wireless; int battery; bool twin = false, steam = false, deck = false, gyro = false;   // steam: it comes by way of Steam Input; deck: the Steam Deck's own. battery: percent, -1 = not known. twin: another program shows this controller a second time, this one is not used (input_double.h)
 };
 std::vector<Device> devices();                                        // controllers that are there now, and the keyboard with the mouse (kind KEYS, id 0) if it is in use as a player
 const char* kind_name(Kind); const char* pictures_name(Pictures);
@@ -48,6 +48,7 @@ struct Host {                                                         // what th
     uint32_t (*players)();                                            // the ports that have a player of this PC in the game now, a bit for each, 0 = not known (0). From the thread of the devices
     void (*triggers)(uint32_t port, Feels& out);                      // what lies in the triggers of this player now, for a DualSense (nothing). About a hundred times a second from the thread of the devices, while the option "adaptive_triggers" is on
     void (*happens)(uint32_t port, Happens& out);                     // what is happening to this player now, for real haptics (nothing; haptics.h). About a hundred times a second from the thread of the devices, while the option "haptics" is on full
+    bool free_pointer = false;                                        // a window of settings, not a game: the pointer is never held in it, whatever the mouse does in the game
 };
 extern Host host;                                                     // to be filled before start()
 bool start(); void stop();                                            // start comes back at once, controllers appear within a second or two; false = no thread. Both may be called again
@@ -80,9 +81,14 @@ bool sounds_wanted(); void sounds_heard(float from, float full);
 void sound_begins(int voice, const uint8_t* adpcm, uint32_t bytes, uint32_t loop, float hz, float left, float right, float mine = 0, uint32_t who = ~0u); void sound_mine(int voice, float mine, uint32_t who = ~0u); uint32_t who_holds(Input);      /* the players who hold this button of the console's controller now, or its key, one bit each: whose shot it is when several play at one PC */ void sound_goes(int voice, float hz, float left, float right); void sound_ends(int voice); void sound_begins_mp3(int voice, const uint8_t* mp3, uint32_t bytes, bool round, float rate, float fast, float left, float right, float mine = 0, uint32_t who = ~0u);      /* the same for a whole MP3 of so many samples a second, played so many times as fast. round: it begins again at its end */      // voice: 0 to 255. mine: 0 the world, 1 the player's own shot, between: a step, a hand on the weapon; also afterwards (sound_mine), when the next voice shows it
 uint32_t pads_there(); uint32_t presses_seen();                         // how many controllers there are; how often a key or mouse button was pressed so far
 uint32_t clicks_seen();                                               // how often the left button was pressed so far
+bool holds_pointer();                                                 // the pointer has to stay in the window now: the mouse steers, and it is a game (host.free_pointer)
 bool uses_mouse();                                                    // the mouse steers something now: no pointer on the picture
 bool take_mouse(uint32_t port, float& right, float& down);            // IN_AIM: the way of the mouse since the last call, in counts times the player's option; false = it did not move, or belongs to nobody here. What nobody takes for a tenth of a second is dropped
 float mouse_zoomed(float seen);                                      // what the way of the mouse is to be multiplied with while the view is zoomed. seen: tan of half the angle that is seen now, divided by the same without a zoom; 1 = no zoom. So the picture goes as far under the hand as without one, at every step of a scope, times the player's option "zoom_speed"
+// Aiming by turning the controller (input_gyro.h): its way comes out of take_mouse beside that of the mouse, for the controller that plays this port. counts: so many steps of the mouse turn the view of this game by one degree, at 100 %; before the options are read. Without this call the game has no such options
+void gyro_for(float counts); void aiming(uint32_t port, bool on);      // aiming: this player looks through a sight now, or aims in the game's own way; to be said again and again, a third of a second later it does not count any more
+void gyro_rest_now(); int gyro_rest_state();                            // the player has laid the controller down and says so. State of all that can do it: -1 there is none, 0 nobody has asked, 1 it is being measured, 2 done, 3 it was moved
+int gyro_known();                                                      // 0: no controller has lain still yet, 1: the error of its sensor has been measured, -1: none here can do it
 bool match_runs();                                                    // no menu and no pause: never a pointer on the picture
 bool keys_were_last(uint32_t port);                                        // this player used the keyboard or the mouse last, not a controller: for what a game does only for sticks (aim assist)
 bool mouse_leads();                                                   // the mouse was used last, not a controller (input_leader.h): the pointer is shown, and stays
@@ -108,6 +114,7 @@ std::string save(); void load(const std::string& text);               // "name =
 bool key_held(Target);      /* a key or mouse button that the player has for it is down now, whatever the game is doing */ const char* target_name(Target); const char* target_title(Target); std::vector<int> keys_of(Target, bool pad = false);
 
 // ---- what a window of ours or a test puts in instead of Windows
+int wheel_notch(uint32_t port);                                       // the notch of the wheel that this look (read) gave to the game, WHEEL_UP or WHEEL_DOWN, 0 = none. It is a press of one look: what a game does as long as a button is held (a scope) needs more than that, and how long a look is goes by the picture rate
 void feed_key(int code, bool down); void feed_mouse(int dx, int dy); void feed_wheel(int notches); void release_keys(); void test_keys();      // test_keys: what is fed counts although no window of ours is in front, for automatic runs. The real keyboard and mouse are not looked at for that
 struct Feedback { uint16_t low, high, left_trigger, right_trigger; uint32_t rgb; int player; uint32_t count, effects; std::vector<uint8_t> effect; };   // what came back to a pretended controller
 uint32_t pretend(Kind, const char* name = nullptr, uint16_t vendor = 0, uint16_t product = 0);   // a pretended controller inside this program, seen by the layer like a real one; 0 = failed. OTHER_PAD: plain axes and buttons, known only through the mapping list

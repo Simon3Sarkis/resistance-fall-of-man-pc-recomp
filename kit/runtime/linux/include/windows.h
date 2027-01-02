@@ -158,7 +158,7 @@ inline BOOL SetProcessInformation(HANDLE, int, void*, DWORD) { return TRUE; }
 #define ES_CONTINUOUS 0x80000000u
 #define ES_SYSTEM_REQUIRED 1u
 #define ES_DISPLAY_REQUIRED 2u
-inline DWORD SetThreadExecutionState(DWORD) { return ES_CONTINUOUS; }
+DWORD SetThreadExecutionState(DWORD wish);                         // awake.cpp: no screen saver, no dark screen while the game is in front
 typedef BOOL (*PHANDLER_ROUTINE)(DWORD); BOOL SetConsoleCtrlHandler(PHANDLER_ROUTINE, BOOL);
 #define CTRL_C_EVENT 0
 #define CTRL_BREAK_EVENT 1

@@ -153,12 +153,13 @@ class Iso(Names):
             r += b
             if len(r) >= most: break
         return r[:most]
+BESIDE = set()                                                         # folders beside PS3_GAME that game.INSTEAD names (app.py)
 class Folder(Names):                                                          # a copy of the disc as a folder, with the same words as Iso
     def __init__(self, path):
         self.path = Path(path); self.end = self.size = 0; self.files = {}; self.own = {}
         for d, sub, names in os.walk(self.path):
             r = os.path.relpath(d, self.path).replace(os.sep, '/')
-            if r == '.': sub[:] = [s for s in sub if s == 'PS3_GAME']; names = [n for n in names if n == 'PS3_DISC.SFB']      # only the disc itself, not what somebody has put beside it
+            if r == '.': sub[:] = [s for s in sub if s == 'PS3_GAME' or s in BESIDE]; names = [n for n in names if n == 'PS3_DISC.SFB']      # only the disc itself, not what somebody has put beside it
             for n in names: p = os.path.join(d, n); self.files[(n if r == '.' else f'{r}/{n}')] = [(0, os.path.getsize(p))]
     def close(self): pass
     def __enter__(self): return self
@@ -174,13 +175,52 @@ class Folder(Names):                                                          # 
             while b := f.read(BLOCK): yield b
     def read(self, name, most=BLOCK):
         with open(self.at(name), 'rb') as f: return f.read(most)
+def archive_bytes(part):                                               # an archive of the game (PSARC) says itself where its last file ends: one with changed contents (a translation) has another length and is whole all the same, one that was cut off is not. part(at, n): bytes. 0: no archive, or its table is not right
+    h = part(0, 32)
+    if len(h) != 32 or h[:4] != b'PSAR': return 0
+    toc, each, files, block = struct.unpack('>4I', h[12:28])
+    if not 32 <= toc <= 256 << 20 or each != 30 or not files or not block or files * each > toc - 32: return 0
+    t = part(32, toc - 32)
+    if len(t) != toc - 32: return 0
+    wide = 2 if block <= 1 << 16 else 3 if block <= 1 << 24 else 4; z = t[files * each:]; blocks = len(z) // wide; end = toc; used = 0
+    for i in range(0, files * each, each):
+        k = int.from_bytes(t[i + 16:i + 20], 'big'); bytes_ = left = int.from_bytes(t[i + 20:i + 25], 'big'); at = int.from_bytes(t[i + 25:i + 30], 'big')
+        while left:
+            used += 1                                                    # no block belongs to two files: a table that says so would take days
+            if k >= blocks or used > blocks: return 0
+            whole = min(left, block); at += int.from_bytes(z[k * wide:k * wide + wide], 'big') or whole; left -= whole; k += 1
+        if bytes_: end = max(end, at)
+    return end
+PIECE = 1 << 30                                                        # a file above 4 GB, cut for a FAT drive: NAME.66600, NAME.66601, ..
+def other_archive(disc, forms):                                        # the file of these forms has another length than on the disc and is a whole archive (a translation, for example)
+    for form in forms:
+        stem, _dot, number = form[0][0].rpartition('.'); L = []
+        if number == '66600':
+            while q := disc.find(f'{stem}.{66600 + len(L)}'): L.append(q)
+            if not L or any(disc.bytes(q) != PIECE for q in L[:-1]) or disc.bytes(L[-1]) > PIECE: continue
+        elif len(form) == 1 and (q := disc.find(form[0][0])): L = [q]
+        else: continue
+        def part(at, n):
+            o = b''
+            while n and at // PIECE < len(L) if len(L) > 1 else n:
+                q, off, most = (L[at // PIECE], at % PIECE, PIECE - at % PIECE) if len(L) > 1 else (L[0], at, n); b = disc.part(q, off, min(n, most))
+                if not b: break
+                o += b; at += len(b); n -= len(b)
+            return o
+        if 0 < archive_bytes(part) == sum(disc.bytes(q) for q in L): return True
+    return False
+def changed(disc, game): return any(all(any((q := disc.find(n)) is None or disc.bytes(q) != size for n, size in form) for form in forms) and other_archive(disc, forms) for forms in getattr(game, 'DISC_FORMS', ()))
 def lacking(disc, game):                                               # (name, whether it is there with another size) of the first file that the game cannot do without, or None. game.DISC_NEEDED: names. game.DISC_FORMS: for a file that a copy may hold in one piece or in several, every form as ((name, bytes), ..): one of them has to be there, all of it
     for n in getattr(game, 'DISC_NEEDED', ()):
         if not disc.find(n): return n, False
     for forms in getattr(game, 'DISC_FORMS', ()):
         state = [[(n, q is not None) for n, size in form if (q := disc.find(n)) is None or disc.bytes(q) != size] for form in forms]
-        if all(state): k = max(range(len(forms)), key=lambda i: sum(disc.find(n) is not None for n, _s in forms[i])); return state[k][0]      # the form of which the most is there says what is wrong
+        if all(state) and not other_archive(disc, forms): k = max(range(len(forms)), key=lambda i: sum(disc.find(n) is not None for n, _s in forms[i])); return state[k][0]      # the form of which the most is there says what is wrong
     return None
+def instead(disc, game, name):                                        # a file of the disc, or the one that game.INSTEAD names, {name: (bytes, other name)}, when that has the right size and the first has not: some copies keep the untouched program in a folder beside
+    q = disc.find(name); size_, other = getattr(game, 'INSTEAD', {}).get(name, (0, ''))
+    if other and (not q or disc.bytes(q) != size_) and (o := disc.find(other)) and disc.bytes(o) == size_: return o
+    return q
 def disc_id(disc):                                                     # PS3_DISC.SFB can be read even on an encrypted disc: "BCUS-98106" stands in it
     n = disc.find('PS3_DISC.SFB'); b = disc.read(n, 0x230) if n else b''; v = b[0x220:0x230].split(b'\0')[0].decode('latin1').replace('-', '') if b[:4] == b'.SFB' and len(b) == 0x230 else ''; return v if len(v) == 9 else ''
 class Package:

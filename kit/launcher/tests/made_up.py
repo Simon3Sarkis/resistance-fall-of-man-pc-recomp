@@ -17,12 +17,14 @@ def sfo(**v):
 def picture():                                                        # an ICON0.PNG of our own: 320 x 176
     import zlib; row = lambda y: b'\0' + b''.join(bytes((200 - y // 2, 60 + (x // 40 + y // 44) % 2 * 40, 30)) for x in range(320)); part = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', 320, 176, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(b''.join(map(row, range(176))))) + part(b'IEND', b'')
-def game(d, title='Twisted Metal', id=ID, leave=()):
+def game(d, title='Twisted Metal', id=ID, leave=(), inside=None):           # inside: path -> bytes, in the place of the empty files
     d = Path(d); put(d / 'PS3_DISC.SFB', (b'.SFB' + bytes(0x21c) + f'{id[:4]}-{id[4:]}'.encode()).ljust(0x600, b'\0')); put(d / 'PS3_GAME/PARAM.SFO', sfo(TITLE=title, TITLE_ID=id, APP_VER='01.00', CATEGORY='DG')); put(d / 'PS3_GAME/ICON0.PNG', picture())
     for f, n in SOME.items():
-        if f not in leave: put(d / f, b'SCE\0' if f.endswith('EBOOT.BIN') else b'', n)
-def image(p, title='Twisted Metal', id=ID, encrypted=False, cut=0, films=0):   # an ISO 9660 image with the same files
+        if f not in leave and f not in (inside or {}): put(d / f, b'SCE\0' if f.endswith('EBOOT.BIN') else b'', n)
+    for f, b in (inside or {}).items(): put(d / f, b)
+def image(p, title='Twisted Metal', id=ID, encrypted=False, cut=0, films=0, inside=None):   # an ISO 9660 image with the same files
     files = {'PS3_DISC.SFB': ((b'.SFB' + bytes(0x21c) + f'{id[:4]}-{id[4:]}'.encode()).ljust(0x600, b'\0'), 0), 'PS3_GAME/PARAM.SFO': (sfo(TITLE=title, TITLE_ID=id, CATEGORY='DG') if not encrypted else bytes(range(7, 207)), 0), 'PS3_GAME/ICON0.PNG': (picture(), 0)}; files.update({f: (b'SCE\0' if f.endswith('EBOOT.BIN') and not encrypted else b'\x5a\x91\x07\x33', n) for f, n in SOME.items()})
+    files.update({f: (b, 0) for f, b in (inside or {}).items()})
     files.update({f'PS3_GAME/USRDIR/movies/film_{i}.pam': (b'', 1 << 30) for i in range(films)}); tree = {}      # films: so many files of 1 GB, for pictures that show the space a real disc needs; they take no room
     for f, x in files.items():
         t = tree; *up, name = f.split('/')
@@ -32,11 +34,18 @@ def image(p, title='Twisted Metal', id=ID, encrypted=False, cut=0, films=0):   #
     def entry(name, at, size, flags): e = b'\0' + both('I', at) + both('I', size) + bytes(7) + bytes([flags, 0, 0]) + both('H', 1) + bytes([len(name)]) + name; e += b'\0' * (len(e) % 2 == 0); return bytes([len(e) + 1]) + e
     def add(data, n): nonlocal count; at = count; parts.append((at, data)); count += max(1, -(-max(n, len(data)) // 2048)); return at
     def folder(t):
-        nonlocal count; here = count; count += 1; v = [entry(b'\0', 0, 2048, 2), entry(b'\1', 0, 2048, 2)]      # the lists stand before the files, as on a real disc
+        nonlocal count; here = count; many, room = 1, 2048 - 68
+        for name, x in sorted(t.items()):                              # a list of many files takes several sectors, and no name goes over the end of one
+            n = len(entry(name.encode() if isinstance(x, dict) else (name + ';1').encode(), 0, 0, 0))
+            if n > room: many += 1; room = 2048
+            room -= n
+        count += many; v = [entry(b'\0', 0, 2048, 2), entry(b'\1', 0, 2048, 2)]      # the lists stand before the files, as on a real disc
         for name, x in sorted(t.items()):
             if isinstance(x, dict): at, n = folder(x); v.append(entry(name.encode(), at, n, 2))
             else: n = max(x[1], len(x[0])); v.append(entry((name + ';1').encode(), add(x[0], n), n, 0))
-        parts.append((here, b''.join(v).ljust(2048, b'\0'))); return here, 2048
+        d = b''
+        for e in v: d = d.ljust(-(-len(d) // 2048) * 2048, b'\0') + e if len(d) % 2048 and len(d) % 2048 + len(e) > 2048 else d + e
+        parts.append((here, d.ljust(many * 2048, b'\0'))); return here, many * 2048
     at, n = folder(tree); head = bytearray(2048); head[:7] = b'\1CD001\1'; root = entry(b'\0', at, n, 2); head[156:156 + len(root)] = root; put(p, b'', count * 2048 - cut)
     with open(far(p), 'r+b') as f:
         for at, x in parts + [(16, bytes(head)), (17, b'\xffCD001\1')]:

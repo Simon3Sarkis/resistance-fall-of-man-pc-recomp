@@ -74,6 +74,7 @@ u32 film_playing(std::string* name = nullptr);                          // sail.
 constexpr u32 kPlayerPorts = 7;
 inline bool somebody_in_match() { if (game.in_match) for (u32 p = 0; p < kPlayerPorts; p++) if (game.in_match(p)) return true; return false; }
 
+inline std::vector<std::string> not_saves;                              // what the game writes into its own folder (/dev_hdd0/game/TITLE_ID) and can make again at any time, "/USRDIR/cache": it lies in user/aside then, because launchers keep that folder as saved games. The pictures for the console's menu always do. Set before the first file is opened
 inline bool extra_runs;                                                 // the program that runs is the other version of it, which the player has brought ([extra] in game.txt). Known before code_ready() is called
 // Which of the game's programs runs: 0 unless TMX_PROGRAM names another one (main.cpp)
 inline u32 program_running;

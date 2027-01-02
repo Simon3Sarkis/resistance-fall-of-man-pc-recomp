@@ -1,4 +1,4 @@
-My Game 1.0.6 - Steam Deck and Linux
+My Game 1.0.7 - Steam Deck and Linux
 ====================================================
 
 The PlayStation 3 game My Game (2006) as a native Linux program. It is made on your Steam Deck or Linux PC,
@@ -9,14 +9,18 @@ password.
 2. Put everything into one folder, in any order:
      Needed     this download, unpacked
      Needed     your copy of the game, European (BCES00001) or USA (BCUS98107): a decrypted .iso, or a folder with PS3_GAME
-     Needed     RPCS3 for Linux (.AppImage, from rpcs3.net). It decrypts the game once. This program has no keys
-     Needed     the PS3 system software (PS3UPDAT.PUP, from playstation.com), if your RPCS3 does not have it yet
-     Optional   the map packs for the European disc (.pkg), their licence files (.rap) and the updated EBOOT (.elf, decrypted)
-   "Get what is missing" downloads RPCS3 and the system software from their makers. The game never.
+     Optional   the map packs for the European disc (.pkg) and their licence files (.rap). Nothing else is needed for them
+   You need not look for anything more. The setup sees by itself what in your copy is decrypted already. What is still
+   locked is opened by RPCS3, once (this program has no keys), together with the PS3 system software. Most copies need
+   both, a decrypted .iso too. What of it is not there is downloaded from their makers when you press INSTALL: the setup
+   says before what it is and how large. If you have them already, put them into the folder (the .AppImage from rpcs3.net,
+   PS3UPDAT.PUP).
+   The game itself is never downloaded.
 3. Double click "Install My Game" (another Linux: right click on "Install My Game.sh",
    Run as a Program).
 4. Press INSTALL. About 15 to 20 minutes on a Steam Deck. It can be stopped and goes on from there.
 5. Play: in Steam under Non-Steam, or in the menu of the desktop.
+   In a terminal: setup/play.sh of this download, or start.sh in the game's folder.
 
 What it needs
 - Linux for 64 bit PCs with glibc 2.38 or newer (SteamOS 3.7, Ubuntu 24.04, Fedora 39, Debian 13 or newer), a processor with

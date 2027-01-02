@@ -1,0 +1,19 @@
+// What the game writes into its own folder and is no saved game lies beside it: launchers keep that folder in the cloud
+#include "test.h"
+#include "game.h"
+static void put(const std::string& n, const char* what) { FILE* f = fopen(n.c_str(), "wb"); if (!f) stop("cannot write %s", n.c_str()); fputs(what, f); fclose(f); }
+static bool there(const std::string& n) { return GetFileAttributesA(n.c_str()) != INVALID_FILE_ATTRIBUTES; }
+static void aside(Ppu& c) {
+    Paths was = paths; paths.user = place("aside"); (void)system(("rmdir /s /q " + place("aside", true) + " 2>nul").c_str()); const std::string g1 = folder_of_game(), old = paths.user + g1, now = paths.user + "/aside" + g1; std::string made = paths.user; CreateDirectoryA(made.c_str(), nullptr);
+    for (size_t i = 1; i != std::string::npos && i < g1.size();) { i = g1.find('/', i); made = paths.user + g1.substr(0, i); CreateDirectoryA(made.c_str(), nullptr); if (i != std::string::npos) i++; } for (const char* x : { "/USRDIR", "/USRDIR/cache", "/USRDIR/cache/deep", "/PIC1 mine" }) CreateDirectoryA((old + x).c_str(), nullptr);
+    put(old + "/PIC1.PNG", "picture"); put(old + "/PARAM.SFO", "sfo"); put(old + "/USRDIR/quick.sav", "saved"); put(old + "/USRDIR/cache/deep/a.bin", "cache"); put(old + "/USRDIR/cached.sav", "another"); put(old + "/USRDIR/PIC1.PNG", "the game's"); put(old + "/PIC1 mine/a.sav", "x"); not_saves = { "/USRDIR/cache" };
+    u32 p = mem(16), at = mem(4096); auto read = [&](const char* n) { std::string s = g1 + n; if (L(cellFsOpen, str(s.c_str()), 0, p, 0, 0)) return std::string("-"); const u32 fd = rd(p); memset(g + at, 0, 64); CHECK(!L(cellFsRead, fd, at, 60, p)); CHECK(!L(cellFsClose, fd)); return std::string(text(g, at)); };
+    CHECK(read("/PIC1.PNG") == "picture" && read("/USRDIR/cache/deep/a.bin") == "cache" && read("/USRDIR/quick.sav") == "saved" && read("/PARAM.SFO") == "sfo" && read("/USRDIR/cached.sav") == "another");
+    CHECK(there(now + "/PIC1.PNG") && !there(old + "/PIC1.PNG") && there(now + "/USRDIR/cache/deep/a.bin") && !there(old + "/USRDIR/cache") && there(old + "/USRDIR/quick.sav") && there(old + "/PARAM.SFO") && there(old + "/USRDIR/cached.sav") && there(old + "/USRDIR/PIC1.PNG") && there(old + "/PIC1 mine/a.sav") && read("/PIC1 mine/a.sav") == "x");      // moved, the saved game has not
+    std::vector<std::string> names; auto list = [&](const char* d) { names.clear(); CHECK(!L(cellFsOpendir, str((g1 + d).c_str()), p)); const u32 fd = rd(p); for (;;) { CHECK(!L(cellFsReaddir, fd, at, p)); if (!ld64(g + p)) break; names.push_back(text(g, at + 2)); } CHECK(!L(cellFsClosedir, fd)); }; auto has = [&](const char* n) { return std::count(names.begin(), names.end(), n) == 1; };
+    list(""); CHECK(has("PIC1.PNG") && has("PARAM.SFO") && has("USRDIR") && has("PIC1 mine") && names.size() == 6); list("/USRDIR"); CHECK(has("cache") && has("quick.sav") && has("cached.sav")); list("/USRDIR/cache"); CHECK(has("deep") && names.size() == 3);      // the game sees no difference
+    auto write = [&](const char* n, const char* what) { CHECK(!L(cellFsOpen, str((g1 + n).c_str()), 0x241, p, 0, 0)); const u32 fd = rd(p); memcpy(g + at, what, strlen(what)); CHECK(!L(cellFsWrite, fd, at, strlen(what), p)); CHECK(!L(cellFsClose, fd)); };      // write only, make, empty
+    CHECK(!L(cellFsMkdir, str((g1 + "/USRDIR/cache/new").c_str()), 0777)); write("/USRDIR/cache/new/b.bin", "b"); write("/ICON0.PNG", "icon"); write("/USRDIR/quick.sav", "later"); CHECK(there(now + "/USRDIR/cache/new/b.bin") && there(now + "/ICON0.PNG") && !there(old + "/ICON0.PNG") && there(old + "/USRDIR/quick.sav") && !there(now + "/USRDIR/quick.sav")); CHECK(read("/USRDIR/quick.sav") == "later" && read("/ICON0.PNG") == "icon");
+    CHECK(!L(cellFsUnlink, str((g1 + "/ICON0.PNG").c_str()))); CHECK(read("/ICON0.PNG") == "-"); paths = was; not_saves.clear();
+}
+static Test t1("aside", aside);

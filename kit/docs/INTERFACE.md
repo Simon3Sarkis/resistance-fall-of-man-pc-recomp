@@ -18,7 +18,7 @@ At the top of the repository, `PLAYBOOK.md` says how a port is made from the dis
 | `src/*.cpp`, `src/*.h` | sources of the game. A file here hides one of the same name in the kit | no |
 | `hooks.txt`, `patches.txt`, `states.inc`, `sizes.json`, `natives.txt`, `repairs.txt` | the lists, see below. `game.txt` gives them their names | no |
 | `launcher/icon`, `launcher/src/art.cpp` | the icon, and the look of the setup in place of the kit's | the icon for `launcher/build.py` |
-| `launcher/packaging/README.txt`, `LICENCES.txt` | texts that go along with a release. Without `LICENCES.txt` the kit's is taken | the first one for a release |
+| `launcher/packaging/README.txt`, `LICENCES.txt` | texts that go along with a release. Without `LICENCES.txt` the kit's is taken. An own one has to name puff by Mark Adler as the kit's does; `check_release.py` looks | the first one for a release |
 | `tests`, `tests/kit_words.txt` | the game's own tests; the words that must never stand in the kit (`tests/clean.py` of the kit) | no |
 | `kit.txt` | the way to the kit, for the game's own tests | with tests |
 | `generated`, `build` | made. `build/made` is made out of `game.txt` by every script | made, never given away |
@@ -76,10 +76,13 @@ Going from one program to the other while the game runs is not written yet.
 | `sha1` | 1 | of the decrypted file |
 | `bytes` | 1 | its length |
 | `from` | 1 | where the encrypted one lies |
+| `started_by` | 0..1 | `ADDRESS PATH`: another program of the same place starts this one on the console and hands the system 16 bytes, which lie at this address of its own (hexadecimal). The setup unlocks that one first and passes the bytes on to RPCS3: from the player's own file, never shown, logged or kept |
+| `or_from` | 0..1 | `BYTES PATH`: how long the encrypted program is, and a second path in the same place. Some copies have a file of somebody else at `from` and the game's own beside the disc's folders, for example `ORIG/EBOOT.BIN`: whichever has this length is taken |
 | `code` | 1 | `generated/` and one name: where the translated code goes. Not `generated/spu` and not the name of a library |
 | `spu` | 1 | a folder below `exe/` for the images of its SPU programs |
 | `hooks` | 0..1 | list |
 | `patches` | 0..1 | list |
+| `frame` | 0..1 | list | the tables of the decrypted program's file, numbers only: `python tools/program_frame.py exe/game/EBOOT.elf lists/EBOOT.frame`. With it the setup also takes a program that is unlocked already and was written by another tool, when the same would lie in the console's memory. Without it: an unlocked program with the very same sum, or the same bytes in other gaps |
 
 #### [system], once
 
@@ -131,6 +134,7 @@ Optional for the player: without it the game is installed as always. With it ano
 | `title` | 1 | what the setup calls it |
 | `about` | 1 | the line under it, while nothing is chosen |
 | `program` | 1 | the name of the program whose place the other version takes |
+| `program_optional` | 0..1 | `yes`: the packages are worth something without that version too, because the game's own part lets the disc's program use them. Then packages with their licence files are enough (Linux: `program_optional=True` in `EXTRA`) |
 | `sha1` | 1 | of the decrypted other version |
 | `bytes` | 1 | its length, which has to differ from that of the disc's |
 | `hooks` | 0..1 | the list of the other version, in the place of that of the program |

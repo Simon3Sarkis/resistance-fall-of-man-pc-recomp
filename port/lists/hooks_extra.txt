@@ -16,3 +16,4 @@ E6D98 ; the same in the menu: speakers() [D37B0]
 55D26C ; it is let go [521128]
 55D2D8 ; it stops [521194]
 2AC520 ; the text of a number: src/pack_maps.cpp
+2FC6C8 ; the same in the updated program: src/push.cpp

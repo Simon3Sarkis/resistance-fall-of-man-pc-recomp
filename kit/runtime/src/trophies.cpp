@@ -78,12 +78,14 @@ static Png picture_of(const Set& s, u32 id) {
     auto i = s.pictures.find(id); Png p; if (i == s.pictures.end() || i->second.second > 16u << 20) return p; HANDLE h = CreateFileW(s.file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr); if (h == INVALID_HANDLE_VALUE) return p; std::vector<u8> d((size_t)i->second.second); DWORD got = 0; LARGE_INTEGER at; at.QuadPart = (LONGLONG)i->second.first;
     if (SetFilePointerEx(h, at, nullptr, FILE_BEGIN) && ReadFile(h, d.data(), (DWORD)d.size(), &got, nullptr) && got == d.size()) png_read(d.data(), d.size(), p); CloseHandle(h); return p;
 }
+static std::atomic<int> messages{ -1 }; static trophies::Messages how() { if (messages < 0) { const char* e = getenv("TMX_TROPHY_MESSAGES"); int none = -1; messages.compare_exchange_strong(none, (int)trophies::messages_of(e ? e : "")); } return (trophies::Messages)messages.load(); }
 static void show(const std::shared_ptr<Set>& s, std::vector<u32> earned) {
     std::vector<std::pair<u32, std::shared_ptr<trophies::Card>>> cards; for (u32 id : earned) {
-    const Trophy& t = s->trophies[id]; log("trophies: %u is earned, %s", id, t.name.c_str()); if (t.grade != 'P' && channel::shows_messages()) continue; auto c = std::make_shared<trophies::Card>(); auto w = words_of(t); c->head = menus::tr(trophies::game::word ? trophies::game::word : trophies::cup(t.grade)); c->name = w.first; c->detail = w.second; c->colour = trophies::colour_of(t.grade); cards.push_back({ id, c }); }
+    const Trophy& t = s->trophies[id]; const bool told = channel::shows_messages(), shown = trophies::has_message(how(), t.grade == 'P', told); log("trophies: %u is earned, %s%s", id, t.name.c_str(), shown ? "" : how() == trophies::Messages::OFF ? " (messages are off)" : " (the launcher shows the message)"); if (!shown) continue; auto c = std::make_shared<trophies::Card>(); auto w = words_of(t); c->head = menus::tr(trophies::game::word ? trophies::game::word : trophies::cup(t.grade)); c->name = w.first; c->detail = w.second; c->colour = trophies::colour_of(t.grade); cards.push_back({ id, c }); }
     if (!cards.empty()) std::thread([s, cards] { for (auto& [id, c] : cards) { c->picture = picture_of(*s, id); notice_card(c); } }).detach();
 }
 namespace trophies {
+void messages_set(const std::string& word) { messages = (int)messages_of(word); }
 uint32_t colour_of(char g) { return g == 'P' ? 0xB8D8F0 : g == 'G' ? 0xF0C040 : g == 'S' ? 0xC0C0C8 : 0xC07840; } const char* cup(char g) { return g == 'P' ? "Platinum trophy" : g == 'G' ? "Gold trophy" : g == 'S' ? "Silver trophy" : "Bronze trophy"; }
 unsigned news() { return changed; } Png picture(uint32_t n) { std::shared_ptr<Set> s; { Lock l(lock); s = open_set; } return s ? picture_of(*s, n) : Png{}; }
 bool all(All& out) {

@@ -7,6 +7,7 @@
 //   With 16:9 and fov 1 nothing at all is changed.
 #include "game.h"
 #include "gpu.h"
+#include "input.h"
 #include "rt.h"
 #include <algorithm>
 #include <atomic>
@@ -14,9 +15,29 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <mutex>
 namespace tmx::rt {
-bool wide_zoom(const std::string& v);
+bool wide_zoom(const std::string& v); extern std::atomic<float> hud_size, cross_size; static std::atomic<bool> one_plays;
+// The corners of a sign in points of 1280 x 720: of its words, or of an array of two floats (text, its middle is 0), of which only the first letter is known. False: this is no sign
+static bool corners(const gpu::State& s, u32 primitive, std::span<const u32> words, float& x0, float& x1, float& y0, float& y1, bool& text) {
+    x0 = y0 = 1e9f; x1 = y1 = -1e9f; text = false; if (primitive != 8 || s(0x200) >> 16 != 1280) return false; auto take = [&](float x, float y) { x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y); };
+    if (words.empty()) { if ((s(0x1740) & 0xFF) != 0x22 || s(0xA74) || std::bit_cast<float>(s.constants[7][0]) != 640 || !s.memory) return false; text = true; const u32 step = s(0x1740) >> 8 & 0xFF; const u8* v = s.memory->at(s(0x1680) >> 31 ? gpu::MAIN : gpu::LOCAL, (s(0x1680) & 0x7FFFFFFF) + s(0x1738), step * 4 + 16); if (!v) return false; for (u32 i = 0; i < 4; i++) take(std::bit_cast<float>((u32)ld32(v + i * step)), std::bit_cast<float>((u32)ld32(v + i * step + 4))); return true; }
+    u32 step = 0; for (u32 a = 0; a < 16; a++) if (s(0x1740 + a * 4) >> 4 & 15) step += 4; if (!step || words.size() % step) return false; for (size_t i = 0; i < words.size(); i += step) take(std::bit_cast<float>(words[i]), std::bit_cast<float>(words[i + 1])); return x1 > 2 && x0 > -4000 && x1 < 6000;
+}
+static gpu::Flat shaped(const gpu::State& s, u32 primitive, std::span<const u32> words); // Signs of another size (hud_size, crosshair_size; a player's wish), only while the first player plays alone. The crosshair grows and shrinks round the middle of the picture, what stands in the four corners round the corner of the field in which the console draws (110, 56 to 1170, 664), so it keeps its distance from the edge.
+// What lies between, the game's sentences and its pages, keeps its size
+std::atomic<float> hud_size{ 1 }, cross_size{ 1 };
+static gpu::Flat sized(gpu::Flat f, const gpu::State& s, u32 primitive, std::span<const u32> words) {
+    const float hud = hud_size.load(std::memory_order_relaxed), cross = cross_size.load(std::memory_order_relaxed); if ((hud == 1 && cross == 1) || primitive != 8 || f.alone || !one_plays.load(std::memory_order_relaxed)) return f; float x0, x1, y0, y1; bool text; if (!corners(s, primitive, words, x0, x1, y0, y1, text)) return f;
+    const float x = (x0 + x1) / 2, y = (y0 + y1) / 2; float k, at_x, at_y; if (!text && std::fabs(x - 640) < 90 && std::fabs(y - 360) < 90 && x1 - x0 < 170) k = cross, at_x = 640, at_y = 360; else if ((x < 560 || x > 900) && (y < 240 || y > 560) && x1 - x0 < 500 && y1 - y0 < 260) k = hud, at_x = x < 640 ? 110.f : 1170.f, at_y = y < 360 ? 56.f : 664.f; else return f;
+    if (k == 1) return f; f.from += f.part * at_x / 1280 * (1 - k); f.part *= k; f.tall = k; f.top = at_y / 720 * (1 - k); return f;
+}
+gpu::Flat wide_flat(const gpu::State& s, u32 primitive, std::span<const u32> words) {      // on "graphics", for every draw
+    const gpu::Flat f = sized(shaped(s, primitive, words), s, primitive, words); static const double tell = getenv("TMX_FLAT_TELL") ? atof(getenv("TMX_FLAT_TELL")) : 0;
+    if (tell && seconds() > tell && seconds() < tell + 0.5) { float x0, x1, y0, y1; bool text; if (corners(s, primitive, words, x0, x1, y0, y1, text)) { static std::map<std::string, int> seen; char b[300]; snprintf(b, sizeof b, "sign %s %.0f..%.0f x %.0f..%.0f picture %X %ux%u at %X, %zu words", text ? "text" : "quad", x0, x1, y0, y1, s(0x1A04) >> 8 & 0xFF, s(0x1A18) >> 16, s(0x1A18) & 0xFFFF, s(0x1A00), words.size()); std::string k = b; if (text) for (u32 r = 0; r < 12; r++) { snprintf(b, sizeof b, " %u(%.3g %.3g %.3g %.3g)", r, std::bit_cast<float>(s.constants[r][0]), std::bit_cast<float>(s.constants[r][1]), std::bit_cast<float>(s.constants[r][2]), std::bit_cast<float>(s.constants[r][3])); k += b; } if (!seen[k]++ && seen.size() < 400) log("%s", k.c_str()); } }
+    return f;
+}
 extern std::atomic<float> picture_shape, window_shape;                 // surfaces.cpp, width / height: what it makes of the game's picture (0: as it comes), and the window it shows it in
 namespace {
 constexpr float k169 = 16 / 9.f; constexpr u32 kRows = 8;
@@ -30,6 +51,7 @@ bool understand(Asked& a, const std::string& name, const std::string& v) {
     if (name == "zoom_view") return wide_zoom(v);
     if (name == "fov") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.more = x; return true; }
     if (name == "fov_weapon") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.weapon = x; return true; }
+    if (name == "hud_size" || name == "crosshair_size") { char* e; const float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.25f && x <= 2)) return false; (name == "hud_size" ? hud_size : cross_size) = x; return true; }
     if (name == "hud") { if (v != "centre" && v != "edges") return false; a.edges = v == "edges"; return true; }
     if (name != "aspect") return false; if (v == "auto") { a.shape = 0; return true; } float x = 0, y = 0; if (sscanf(v.c_str(), "%f:%f", &x, &y) != 2 || !(x > 0 && y > 0)) return false; a.shape = std::clamp(x / y, 4 / 3.f, 5.f); return true;
 }
@@ -38,7 +60,7 @@ void wf(u8* p, float x) { st32(p, std::bit_cast<u32>(x)); }
 }
 bool wide_set(const std::string& name, const std::string& value) { std::lock_guard l(asking); return understand(asked, name, value); }
 bool several_players(const u8* m) { return m[at_().count] > 1; } u32 players_on_screen(const u8* m) { return m[at_().count]; }          // on one screen
-void wide_start() { for (auto [name, variable] : { std::pair{ "aspect", "TMX_ASPECT" }, { "fov", "TMX_FOV" }, { "fov_weapon", "TMX_FOV_WEAPON" }, { "hud", "TMX_HUD" }, { "zoom_view", "TMX_ZOOM_VIEW" } }) if (const char* s = getenv(variable); s && *s && !wide_set(name, s)) log("%s=%s is not understood", variable, s); }
+void wide_start() { for (auto [name, variable] : { std::pair{ "aspect", "TMX_ASPECT" }, { "fov", "TMX_FOV" }, { "fov_weapon", "TMX_FOV_WEAPON" }, { "hud", "TMX_HUD" }, { "hud_size", "TMX_HUD_SIZE" }, { "crosshair_size", "TMX_CROSSHAIR_SIZE" }, { "zoom_view", "TMX_ZOOM_VIEW" } }) if (const char* s = getenv(variable); s && *s && !wide_set(name, s)) log("%s=%s is not understood", variable, s); }
 // The weapon's lens, one for each player: the cameras stand 1800 apart. The game's own angle is kept (in +AC of the view), so that nothing is widened twice
 namespace {
 constexpr u32 kCamera = 0x1800, kWeaponLens = 0x1480; struct Weapon { float wide = 1, high = 1; bool scope = false, real = false; }; Weapon weapons[4]; float weapon_more = 1, shape_wide = 1, shape_high = 1;      // all on the game's main thread. wide, high: what stands in the lens now, as parts of the game's own
@@ -109,6 +131,7 @@ float wide_seen(const u8* m, u32 view, double& slowed) {      // slowed: in: the
     return 1;
 }
 void wide_picture(u8* m) {                                             // at every flip, on the game's thread
+    one_plays = m[at_().count] <= 1 && game.where && game.where(0) != input::IN_MENU;
     const bool flat = in_match_program() && micros() - camera_at > 500000;      // the menus and films of that program are flat pictures of 16:9 that would only be stretched
     static float first[kRows][4], shape_now = k169, more_now = 1; static bool have; Asked a; { std::lock_guard l(asking); a = asked; } edges = a.edges;
     float shape = a.shape ? a.shape : window_shape.load(); if (!(shape > 0)) shape = shape_now; shape = std::clamp(shape, 4 / 3.f, 5.f); if (std::fabs(shape / k169 - 1) < 0.01f || flat || m[at_().count] > 1) shape = k169;      /* two to four players on one screen: their views fill 16:9 only, beside them it stayed white (until 27 December 2026) */ if (const float both = std::clamp(a.weapon * a.more, 0.4f, 3.f); both != weapon_more) { weapon_more = both; weapon_now(m); }      /* the weapon follows the field of view of the world, fov_weapon comes on top (the tester's way, and rule 5.12) */ if (shape == shape_now && a.more == more_now) return; u8* t = m + at_().table;
@@ -119,7 +142,7 @@ void wide_picture(u8* m) {                                             // at eve
         wf(t + r * 16, w); wf(t + r * 16 + 4, f[1] * across); wf(t + r * 16 + 8, wider(f[2], a.more * up)); wf(t + r * 16 + 12, std::min(w * 1.122f, 175.f)); }
     shape_now = shape; more_now = a.more; picture_shape = shape == k169 ? 0.f : shape; squeeze = shape == k169 ? 1.f : 1 / across; log("the picture is %.3f wide for a height of 1, field of view %.1f degrees across", shape, rf(t + 64));
 }
-gpu::Flat wide_flat(const gpu::State& s, u32 primitive, std::span<const u32> words) {      // on "graphics", for every draw
+static gpu::Flat shaped(const gpu::State& s, u32 primitive, std::span<const u32> words) {
     const float k = squeeze.load(std::memory_order_relaxed); if (k >= 1 || s(0x200) >> 16 != 1280) return {};
     if (primitive == 8 && s(0x1A0C) >> 31 && (s(0x1A04) & 3) == 2 && s(0x1A18) == 0x050002D0) return { k, (1 - k) / 2, true };      // films and the title pages of the levels: 1280 x 720 points that the processor has made in main memory. All else of this size lies in graphics memory
     if (primitive == 8 && words.empty() && (s(0x1740) & 0xFF) == 0x22 && !s(0xA74) && std::bit_cast<float>(s.constants[7][0]) == 640 && std::bit_cast<float>(s.constants[7][1]) == 360) return { k, (1 - k) / 2 };      // text: arrays of two floats, in points like the signs

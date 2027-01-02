@@ -9,11 +9,16 @@
 #include "rt.h"
 #include "window.h"
 #include "guard.h"
+#include "tricks.h"
+#include "checkpoints.h"
+#include "menu_texts.h"
 #include <windows.h>
 #ifdef _WIN32
 #include <dbghelp.h>
 #endif
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <vector>
 #include <algorithm>
 namespace tmx::rt {
@@ -82,18 +87,47 @@ static bool copy_of(const fs::path& from, const fs::path& to) {          // neve
 static bool is_copy(const std::string& n) { return n.size() == 19 && n[4] == '-' && n[7] == '-' && n[13] == '.' && n[16] == '.'; }      // nothing else that lies there is touched
 static void thin(const fs::path& to) {                                // the newest 60 all stay, before them one of every ten minutes, 3,000 at most (about 700 MB)
     std::error_code e; std::vector<fs::path> all; for (auto i = fs::directory_iterator(to, e); !e && i != fs::directory_iterator(); i.increment(e)) if (is_copy(i->path().filename().string())) all.push_back(i->path()); std::sort(all.begin(), all.end());
-    std::string last; const size_t old = all.size() > 60 ? all.size() - 60 : 0; for (size_t i = 0; i < old; i++) { const std::string tens = all[i].filename().string().substr(0, 15); if (tens == last || i + 3000 < all.size()) fs::remove_all(all[i], e); last = tens; }
+    const std::set<std::string> stay = checkpoints::newest();        // the list CHECKPOINTS in PC SETTINGS: of each checkpoint the newest copy stays for good
+    std::string last; const size_t old = all.size() > 60 ? all.size() - 60 : 0; for (size_t i = 0; i < old; i++) { const std::string tens = all[i].filename().string().substr(0, 15); if ((tens == last || i + 3000 < all.size()) && !stay.contains(all[i].filename().string())) fs::remove_all(all[i], e); last = tens; }
+}
+// Several players at one PC: starting co-op writes quick.sav anew, with the place of the one player's campaign still in it but hardly anything else. A copy of that is no checkpoint (checkpoints::of_several). Whether quick.sav is such a one: written since this program began, the campaign knows
+// as soon as somebody plays (players_here), and marks the copies made meanwhile; before that, user/several players.txt says it, the time of the quick.sav that is known to be one. What is written later than that time belongs to it too, until the campaign is played alone again or a checkpoint is put back.
+int players_here(); static u64 began; static bool before_several; static fs::path several_note() { return wide_path(paths.user) / "several players.txt"; }
+static u64 quick_time() { WIN32_FILE_ATTRIBUTE_DATA d; return GetFileAttributesExW((wide_path(paths.user) / kSaves[0]).c_str(), GetFileExInfoStandard, &d) ? (u64)d.ftLastWriteTime.dwHighDateTime << 32 | d.ftLastWriteTime.dwLowDateTime : 0; }
+static void several_begin() { FILETIME f; GetSystemTimeAsFileTime(&f); began = (u64)f.dwHighDateTime << 32 | f.dwLowDateTime; u64 t = 0; std::ifstream(several_note()) >> t; before_several = t && quick_time() >= t; }
+static bool of_several(u64 written) { return written >= began && program_now().name != "menu" ? players_here() > 1 : before_several; }      // the menu's program writes it again when it hands over: what is in it stays what it was
+static std::vector<fs::path> unsure;                                   // copies of this start, made before anybody played
+static void several_look() {
+    const int n = players_here(); if (!n || program_now().name == "menu") return; if (n > 1) for (auto& d : unsure) checkpoints::of_several(d); unsure.clear(); static u64 noted; const u64 q = quick_time(); if (q < began || q == noted) return; noted = q; std::error_code e;
+    if (n > 1) { std::ofstream(several_note(), std::ios::trunc) << q << "\n"; } else if (fs::exists(several_note(), e)) fs::remove(several_note(), e);
 }
 static DWORD WINAPI keep(void*) {
     SetThreadDescription(GetCurrentThread(), L"older saves"); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE); const fs::path to = beside("TMX_OLDER_SAVES", "older saves"), u = wide_path(paths.user); State kept, last = state(u);
     { std::error_code e; fs::path newest; for (auto i = fs::directory_iterator(to, e); !e && i != fs::directory_iterator(); i.increment(e)) if (is_copy(i->path().filename().string())) newest = std::max(newest, i->path()); if (!newest.empty()) kept = state(newest); }      // from the last start, or from the game's other program
     for (;; Sleep(2000)) {
-        State s = state(u); if (s.empty() || s == kept) { last = s; continue; } if (!(s == last) || saves_running()) { last = s; continue; }      // it is being written: later
-        std::error_code e; const fs::path d = to / time_name(), part = to / "~new"; fs::remove_all(part, e); bool ok = true; SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); for (auto& x : s) ok = ok && !saves_running() && copy_of(u / x.name, part / x.name); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE);      // quickly: while a file is open here the game cannot rename the folder of its profile
-        if (!ok || !(state(u) == s)) { fs::remove_all(part, e); last = {}; continue; } fs::rename(part, d, e); if (e) { log("the saves could not be copied: %s", e.message().c_str()); fs::remove_all(part, e); Sleep(60000); continue; } kept = s; thin(to); log("a copy of the saves is in %s", d.string().c_str());
+        several_look(); State s = state(u); if (s.empty() || s == kept) { last = s; continue; } if (!(s == last) || saves_running()) { last = s; continue; }      // it is being written: later
+        std::error_code e; const fs::path d = to / time_name(), part = to / "~new"; fs::remove_all(part, e); bool ok = true; SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); for (auto& x : s) ok = ok && !saves_running() && copy_of(u / x.name, part / x.name); const u64 quick = quick_time(); if (ok && of_several(quick)) checkpoints::of_several(part); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE);      // quickly: while a file is open here the game cannot rename the folder of its profile
+        if (!ok || !(state(u) == s)) { fs::remove_all(part, e); last = {}; continue; } fs::rename(part, d, e); if (e) { log("the saves could not be copied: %s", e.message().c_str()); fs::remove_all(part, e); Sleep(60000); continue; } kept = s; if (quick >= began && !players_here() && program_now().name != "menu") unsure.push_back(d); thin(to); log("a copy of the saves is in %s", d.string().c_str());
     }
 }
+// The list CHECKPOINTS (issue 6): quick.sav begins with "IGSD"; +1198 the level (20 to 121: the chapter and its part), +119C the checkpoint, from 0 (207 saved games compared, 1 January 2027). The profile stays as it is: what was unlocked since is not lost
+static checkpoints::Spot spot_of(const fs::path& root) {
+    HANDLE f = CreateFileW((root / kSaves[0]).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr); if (f == INVALID_HANDLE_VALUE) return {}; u8 b[0x11A0]; DWORD n = 0; const bool ok = ReadFile(f, b, sizeof b, &n, nullptr) && n == sizeof b; CloseHandle(f); if (!ok || memcmp(b, "IGSD", 4)) return {};
+    auto word = [&](u32 at) { return (int)(b[at] << 24 | b[at + 1] << 16 | b[at + 2] << 8 | b[at + 3]); }; const checkpoints::Spot s{ word(0x1198), word(0x119C) }; return s.level >= 20 && s.level <= 122 && s.number >= 0 && s.number < 100 ? s : checkpoints::Spot{};
+}
+// The profile (PROFILE.SAV, 3388 bytes) begins like quick.sav, which carries a whole profile in front, the one of its moment; "Continue game" takes the place out of the profile. +1198, 20 bytes: level, checkpoint, difficulty and two times of playing; +C the sum: CRC-32 of +10 to the end, without
+// the last turning over. So the profile of today gets these 20 bytes, and the same profile goes into quick.sav: as if the checkpoint were reached now. Weapons and ammunition lie behind it in quick.sav
+static int worth(const fs::path& root) { std::ifstream f(root / kSaves[0], std::ios::binary); const std::string b(std::istreambuf_iterator<char>(f), {}); return b.size() > 0x3388 && std::count_if(b.begin() + 0x3388, b.end(), [](char c) { return c != 0; }) > 11; }      // 1: weapons and ammunition are in it. When a level begins and when "Continue game" goes on, the game writes the same place with a time only (8 bytes)
+static u32 sum_of(const std::string& b) { u32 c = ~0u; for (size_t i = 0x10; i < 0x3388; i++) { c ^= (u8)b[i]; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1 ? 0xEDB88320u : 0); } return c; }
+static bool whole(const std::string& b, size_t size) { return b.size() == size && !memcmp(b.data(), "IGSD", 4) && sum_of(b) == ((u32)(u8)b[12] << 24 | (u32)(u8)b[13] << 16 | (u32)(u8)b[14] << 8 | (u32)(u8)b[15]); }
+bool fit_checkpoint(const std::vector<std::string>& now, std::vector<std::string>& then) {      // 0: quick.sav, 1: the profile
+    if (!whole(then[0], 0xCE60)) return false; if (!now[1].empty() && !whole(now[1], 0x3388)) return false; std::string p = now[1].empty() ? then[1] : now[1]; if (!whole(p, 0x3388) || memcmp(p.data(), then[0].data(), 12)) return false;
+    memcpy(p.data() + 0x1198, then[0].data() + 0x1198, 20); const u32 c = sum_of(p); for (int i = 0; i < 4; i++) p[12 + i] = (char)(c >> (24 - 8 * i)); memcpy(then[0].data(), p.data(), 0x3388); then[1] = p; return true;
+}
+static std::string name_of(int level) {
+    static const char* const places[] = { "York", "Grimsby", "Manchester", "Nottingham", "Northern Command", "Cheddar Gorge", "Southern Command", "Bracknell", "London", "River Thames", "The Tower" }; const int c = level / 10 - 2; return menus::filled(menus::tr("%1, part %2"), c >= 0 && c < 11 ? menus::tr(places[c]) : "?", std::to_string(level % 10 + 1));
+}
 static void (*start_was)();
-static void start() { if (start_was) start_was(); freeze_at = number("TMX_FREEZE_AT", 0); freeze_for = number("TMX_FREEZE_FOR", 0); if (freeze_at) { flip_was = game.flip; game.flip = flip; } if (number("TMX_FREEZE_FIRST", 0)) gpu::window_hooks.cover = never; if (number("TMX_GUARD", 1)) for (auto f : { watch, keep, stutter }) CloseHandle(CreateThread(nullptr, 0, f, nullptr, 0, nullptr)); }
+static void start() { several_begin(); if (checkpoints::set({ wide_path(paths.user), beside("TMX_OLDER_SAVES", "older saves"), { kSaves[0], std::string(kSaves[1]) + "/PROFILE.SAV" }, spot_of, name_of, "Continue game", fit_checkpoint, worth, [] { return before_several; }, [] { return tricks::on(); } })) { std::error_code e; before_several = false; fs::remove(several_note(), e); } if (start_was) start_was(); freeze_at = number("TMX_FREEZE_AT", 0); freeze_for = number("TMX_FREEZE_FOR", 0); if (freeze_at) { flip_was = game.flip; game.flip = flip; } if (number("TMX_FREEZE_FIRST", 0)) gpu::window_hooks.cover = never; if (number("TMX_GUARD", 1)) for (auto f : { watch, keep, stutter }) CloseHandle(CreateThread(nullptr, 0, f, nullptr, 0, nullptr)); }
 [[maybe_unused]] static const bool on = [] { start_was = game.start; game.start = start; return true; }();
 }

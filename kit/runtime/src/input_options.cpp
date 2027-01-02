@@ -46,6 +46,7 @@ static const struct { const char* name; const char* title; int key[3]; int pad[2
     { "camera", "Change camera", { 'V' }, {} }, { "pause", "Pause", { VK_ESCAPE }, {} }, { "lights", "Headlights", { 'Z' }, {} }, { "doors", "Open doors", { 'X' }, {} },
     { "detonate", "Detonate remote bombs", { 'B' }, {} }, { "lean_back", "Wheelie / zoom out", { 'F' }, {} }, { "lean_forward", "Take off (Sweet Bot) / zoom in", { 'T' }, {} },
     { "photo", "Photo mode", { VK_F3 }, {} },
+    { "gyro", "Gyro button", {}, {} },
     { "menu_up", "Menu up", { VK_UP, 'W', WHEEL_UP }, {} }, { "menu_down", "Menu down", { VK_DOWN, 'S', WHEEL_DOWN }, {} }, { "menu_left", "Menu left", { VK_LEFT, 'A' }, {} }, { "menu_right", "Menu right", { VK_RIGHT, 'D' }, {} }, { "menu_ok", "Menu choose", { VK_RETURN, VK_LBUTTON }, {} }, { "menu_back", "Menu back", { VK_ESCAPE, VK_BACK, VK_RBUTTON }, {} },
     { "menu_x", "Menu Square", { 'F' }, {} }, { "menu_y", "Menu Triangle", { 'R' }, {} }, { "menu_l", "Menu previous page", { 'Q' }, {} }, { "menu_r", "Menu next page", { 'E' }, {} }, { "menu_start", "Menu Start", { VK_SPACE }, {} }, { "menu_select", "Menu Select", { VK_TAB }, {} },
     { "menu_l2", "Menu previous list", { 'Z' }, {} }, { "menu_r2", "Menu next list", { 'C' }, {} }, { "menu_scroll_up", "Menu scroll up", { VK_PRIOR }, {} }, { "menu_scroll_down", "Menu scroll down", { VK_NEXT }, {} },
@@ -54,8 +55,8 @@ static int at_place(int c) {  // the key that lies where an American keyboard ha
     static const char kRows[3][11] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }; static const int kFirst[3] = { 0x10, 0x1E, 0x2C };
     for (int r = 0; r < 3; r++) if (const char* p = c < 128 ? strchr(kRows[r], c) : nullptr) if (*p) { UINT v = MapVirtualKeyW((UINT)(kFirst[r] + (p - kRows[r])), MAPVK_VSC_TO_VK); return v ? (int)v : c; } return c;
 }
-const OwnKey* own; static bool own_photo;
-bool used_here(int t) { return !own || t < (int)INPUTS || t >= T_MENU_UP || (t == T_PHOTO && own_photo); }
+const OwnKey* own; static bool own_photo; float gyro_counts; void gyro_for(float counts) { config_init(); Lock l; gyro_counts = counts; }
+bool used_here(int t) { if (t == T_GYRO) return gyro_counts > 0; return !own || t < (int)INPUTS || t >= T_MENU_UP || (t == T_PHOTO && own_photo); }
 static std::vector<int> standard_keys(int t) { std::vector<int> v; if (!used_here(t)) return v; for (int c : own && t < (int)INPUTS ? own[t].key : kTargets[t].key) if (c) v.push_back(at_place(c)); return v; }
 static std::vector<int> standard_pad(int t) { std::vector<int> v; for (int c : kTargets[t].pad) if (c) v.push_back(c); return v; }
 const char* target_name(Target t) { return t < TARGETS ? kTargets[t].name : ""; }
@@ -81,17 +82,25 @@ static std::vector<Row>& rows() {
         { "stick_response", "Controllers", "Stick response", "The game ignores the first 29 % of each stick, for old controllers. Direct takes that away and steers finer.", "original", { "original", "direct" }, 0, 0, CHOICE(direct_sticks, 0) },
         { "stick_edge", "Controllers", "Stick edge", "Percent at the end of the way that count as a full push. Raise it if a stick does not reach its end, or if turning is slow when the stick is not pushed exactly sideways.", "0", {}, 0, 30, CHOICE(stick_edge, 0) },
         { "dead_zone", "Controllers", "Stick dead zone", "Percent of the way that counts as the middle, on top of the game's own. Raise it if a stick drifts.", "0", {}, 0, 50, CHOICE(dead_zone, 0) },
-        { "trigger_zone", "Controllers", "Trigger dead zone", "Percent of the way before L2 and R2 count.", "12", {}, 0, 90, CHOICE(trigger_zone, 0) },
+        { "trigger_zone", "Controllers", "Trigger point", "Percent of the way from which on L2 and R2 count as pressed. They are let go a little before it.", "12", {}, 0, 90, CHOICE(trigger_zone, 0) },
         { "pressure", "Controllers", "Pressure of buttons", "On: how far a trigger, or a button of a DualShock 3, is pressed counts for gas and brake. Off: always full.", "on", SWITCH(pressure) },
         { "motion", "Controllers", "Turbo dash by motion", "On: a quick flick forward with a controller that has motion sensors is the turbo dash, as on the console. The game has its own switch too.", "on", SWITCH(motion) },
         { "vibration", "Vibration and light", "Vibration", "Strength in percent, 0 = off.", "100", {}, 0, 100, CHOICE(rumble, 0) },
         { "adaptive_triggers", "Vibration and light", "Adaptive triggers", "DualSense: the triggers push back, shake and click with what the player does. Works together with the vibration.", "off", { "off", "light", "medium", "strong" }, 0, 0, CHOICE(adaptive, 0) },
         { "haptics", "Vibration and light", "Haptics", "Switch Pro (on Windows also a DualSense on its cable): fine pulses instead of simple motors. vibration: the game's own vibration, finer. full: what happens in the game too. Others keep their motors.", "off", { "off", "vibration", "full" }, 0, 0, CHOICE(haptics, 0) },
-        { "haptics_strength", "Vibration and light", "Haptics strength", "Percent, for the haptics alone. Vibration above is for the motors.", "100", {}, 25, 150, CHOICE(haptics_strength, 0) },
+        { "haptics_strength", "Vibration and light", "Haptics strength", "Percent, for the haptics alone. Vibration above is for the game's own.", "100", {}, 10, 150, CHOICE(haptics_strength, 0) },
         { "trigger_motors", "Vibration and light", "Trigger vibration", "Xbox One and newer: the motors in the triggers shake along with the others.", "off", SWITCH(trigger_motors) },
         { "light", "Vibration and light", "Light bar", "Colour of the light on DualShock 4 and DualSense: by player, off, or one colour.", "player", { "player", "off", "red", "green", "blue", "yellow", "orange", "purple", "white" }, 0, 0, CHOICE(light, -1) },
         { "mouse_speed", "Mouse", "Mouse speed", "Percent, for aiming, flying and looking around.", "100", {}, 1, 1000, [] { return (int)std::lround(config.mouse_speed * 10); }, [](int v) { config.mouse_speed = (float)v / 10; }, 10 },
         { "zoom_speed", "Mouse", "Zoom sensitivity", "Percent, while the view is zoomed. 100: the picture goes as far under the hand as without a zoom. For games that say how far they see (mouse_zoomed).", "100", {}, 1, 1000, [] { return (int)std::lround(config.mouse_zoom * 10); }, [](int v) { config.mouse_zoom = (float)v / 10; }, 10 },
+        { "gyro", "Gyro", "Gyro aiming", "Aims by turning the controller, for those with motion sensors. aiming: only while you aim. button: while the gyro button is held. In the other two the gyro button holds the view still.", "off", { "off", "aiming", "button", "always" }, 0, 0, CHOICE(gyro, 0) },
+        { "gyro_speed", "Gyro", "Gyro sensitivity", "1: the view turns as far as the controller.", "2.5", {}, 0, 20, [] { return (int)std::lround(config.gyro_speed * 100); }, [](int v) { config.gyro_speed = (float)v / 100; }, 100 },
+        { "gyro_up", "Gyro", "Gyro up and down", "Percent of the sensitivity.", "100", {}, 0, 200, CHOICE(gyro_up, 0) },
+        { "gyro_invert", "Gyro", "Gyro reversed", "Which way is turned round.", "none", { "none", "sideways", "up and down", "both" }, 0, 0, CHOICE(gyro_invert, 0) },
+        { "gyro_space", "Gyro", "Gyro turning", "What turns the view sideways. player: turning or tilting, however you hold it. world: only around the line to the ground. yaw, roll: only this axis of the controller.", "player", { "player", "world", "yaw", "roll" }, 0, 0, CHOICE(gyro_space, 0) },
+        { "gyro_steady", "Gyro", "Gyro steady hand", "Degrees a second. Slower movements are made smaller, never later.", "0.3", {}, 0, 5, [] { return (int)std::lround(config.gyro_steady * 10); }, [](int v) { config.gyro_steady = (float)v / 10; }, 10 },
+        { "gyro_smooth", "Gyro", "Gyro smoothing", "Thousandths of a second. Only small, slow movements are spread over this time; a real turn stays at once.", "0", {}, 0, 200, CHOICE(gyro_smooth, 0) },
+        { "gyro_rest", "Gyro", "Gyro calibration", "auto: whenever the controller lies still. hand: only when you ask for it.", "auto", { "auto", "hand" }, 0, 0, CHOICE(gyro_rest, 0) },
         { "mouse_car", "Mouse", "Mouse in a car", "Look: moves the camera and springs back. Steer: turns the wheels.", "look", { "off", "look", "steer" }, 0, 0, CHOICE(mouse_car, 0) },
         { "mouse_menu", "Mouse", "Mouse moves in menus", "On: a swipe of the mouse is one step, a click chooses, the right button goes back.", "on", SWITCH(mouse_menu) },
         { "invert_y", "Mouse", "Mouse up and down reversed", "For flying and aiming with the mouse.", "off", SWITCH(invert_y) },
@@ -103,8 +112,8 @@ static std::vector<Row>& rows() {
 static std::string value_of(const Row& r) { int v = r.read(); if (r.parts > 1) { char b[32]; snprintf(b, sizeof b, "%g", (double)v / r.parts); return b; } return r.choices.empty() ? std::to_string(v) : v >= 0 && v < (int)r.choices.size() ? r.choices[(size_t)v] : r.standard; }
 std::vector<Option> options() {
     config_init(); Lock l; std::vector<Option> v; auto car = [](const char* n) { for (const char* x : { "mouse_car", "key_steering", "motion", "stick_response" }) if (!strcmp(n, x)) return true; return false; };   // what only the list of actions above knows
-    for (auto& r : rows()) if (!own || !car(r.name)) v.push_back({ r.name, r.group, r.title, r.help, value_of(r), r.standard, { r.choices.begin(), r.choices.end() }, r.from, r.to });
-    for (int pad = 0; pad < 2; pad++) for (int t = 0; t < TARGETS; t++) if (used_here(t)) v.push_back({ (pad ? "pad." : "key.") + std::string(kTargets[t].name), pad ? "Controller buttons" : t >= T_MENU_UP ? "Keys in menus" : t >= INPUTS || own ? "Keys" : "Keys for single buttons", target_title((Target)t), "", list_text(pad ? config.pad[t] : config.key[t]), list_text(pad ? standard_pad(t) : standard_keys(t)), {}, 0, 0 });
+    for (auto& r : rows()) if ((!own || !car(r.name)) && (gyro_counts > 0 || strncmp(r.name, "gyro", 4))) v.push_back({ r.name, r.group, r.title, r.help, value_of(r), r.standard, { r.choices.begin(), r.choices.end() }, r.from, r.to });
+    for (int pad = 0; pad < 2; pad++) for (int t = 0; t < TARGETS; t++) if (used_here(t) && (pad || t != T_GYRO)) v.push_back({ (pad ? "pad." : "key.") + std::string(kTargets[t].name), pad ? "Controller buttons" : t >= T_MENU_UP ? "Keys in menus" : t >= INPUTS || own ? "Keys" : "Keys for single buttons", target_title((Target)t), "", list_text(pad ? config.pad[t] : config.key[t]), list_text(pad ? standard_pad(t) : standard_keys(t)), {}, 0, 0 });
     return v;
 }
 bool standard(const char* n, const char* value) { for (auto& r : rows()) if (same(n, r.name)) { if (!set(n, value)) return false; Lock l; r.standard = value; return true; } return false; }
@@ -125,6 +134,6 @@ std::string save() { std::string s; for (auto& o : options()) if (o.value != o.s
 void load(const std::string& t) {
     for (size_t a = 0, b; a < t.size(); a = b + 1) { b = std::min(t.find('\n', a), t.size()); std::string l = t.substr(a, b - a); size_t e = l.find(" = "); if (e == l.npos) e = l.find('='); if (e == l.npos) continue; std::string n = l.substr(0, e), v = l.substr(l[e] == ' ' ? e + 3 : e + 1); auto trim = [](std::string& x) { while (!x.empty() && strchr(" \t\r", x.back())) x.pop_back(); size_t i = x.find_first_not_of(" \t"); x.erase(0, i == x.npos ? x.size() : i); }; trim(n); trim(v); if (!n.empty() && n[0] != '#' && !set(n, v)) say("controls: \"%s = %s\" is not known", n.c_str(), v.c_str()); }
 }
-const char* kind_name(Kind k) { static const char* const n[KINDS] = { "Controller", "Xbox 360", "Xbox", "DualShock 3", "DualShock 4", "DualSense", "Switch Pro", "Joy-Con pair", "Joy-Con left", "Joy-Con right", "Steam", "Keyboard and mouse" }; return k < KINDS ? n[k] : ""; }
+const char* kind_name(Kind k) { static const char* const n[KINDS] = { "Controller", "Xbox 360", "Xbox", "DualShock 3", "DualShock 4", "DualSense", "Switch Pro", "Joy-Con pair", "Joy-Con left", "Joy-Con right", "Steam", "Switch 2 Pro", "Keyboard and mouse" }; return k < KINDS ? n[k] : ""; }
 const char* pictures_name(Pictures p) { static const char* const n[PICTURE_SETS] = { "playstation", "xbox", "nintendo", "keyboard" }; return p < PICTURE_SETS ? n[p] : ""; }
 }

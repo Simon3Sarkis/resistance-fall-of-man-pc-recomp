@@ -55,6 +55,7 @@ std::string suits(const Option& o, const Pc& p) {
     auto has = [&](const std::string& v) { for (auto& x : o.values) if (x.value == v && x.unavailable.empty()) return true; return false; }; auto first = [&](std::initializer_list<const char*> l) { for (auto v : l) if (has(v)) return std::string(v); return o.otherwise; };
     if (o.key == "screen_mode") return first({ "1" });                // the whole screen, without a frame
     if (o.key == "aspect") return first({ "auto" });                  // the shape of the display; on a 16:9 display the console's
+    if (o.key == "frame_rate" && ui::first_rate) return first({ ui::first_rate });
     if (o.key == "frame_rate") return p.built_in() ? first({ "60", "unlimited" }) : first({ "unlimited" });      // the game keeps its speed at any rate from 20 pictures a second on. Built-in graphics share power and heat with the processor: what they draw beyond 60 is missing elsewhere, first in the sound
     if (o.key == "gpu_effects") return p.graphics_memory >= 1500 ? first({ "gpu" }) : o.otherwise;      // (Twisted Metal chooses "gpu" on every card since 1.0.1: the processor was too slow for them, and blurred) the picture effects on the graphics card, if it has some memory of its own
     if (o.key == "resolution") {                                      // the display's own, or the next smaller one; less where the graphics card has little memory of its own

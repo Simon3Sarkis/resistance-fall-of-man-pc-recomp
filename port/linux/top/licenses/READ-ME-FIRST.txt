@@ -18,6 +18,8 @@ Inside the game's program (setup/files/resistance-fall-of-man) and the window of
                                          contributors ..................................... rexglue-sdk.txt
   Dear ImGui ........................... MIT, Copyright (c) 2014-2025 Omar Cornut ......... imgui.txt
   SDL 3 ................................ zlib, Copyright (c) 1997-2026 Sam Lantinga ....... SDL3.txt
+  puff 2.3 (two functions, altered: how
+  packed data is unpacked) ............. zlib, Copyright (c) 2002-2013 Mark Adler ......... puff.txt
   libc++ and libc++abi ................. Apache License 2.0 with LLVM exceptions .......... LLVM.txt
   Anton (font) ......................... SIL Open Font License 1.1 ........................ Anton-font-OFL-1.1.txt
   Inter (font) ......................... SIL Open Font License 1.1, Copyright (c) 2016

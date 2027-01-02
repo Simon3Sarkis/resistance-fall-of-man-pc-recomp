@@ -4,7 +4,7 @@ files.json: {version, game, recipe, made, program, files: {name: [bytes, CRC-32,
 import glob, hashlib, json, os, re, shutil, struct, subprocess, sys, threading, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import child, ps3, rpcs3, whose
+import child, opened, ps3, rpcs3, whose
 from words import _, size
 NEW = '~setup'; LIST = 'files.json'; MOVING = 'moving.json'
 class No(Exception): pass                                              # a sentence for the player
@@ -32,6 +32,32 @@ def jobs_now():                                                        # a compi
     n = len(os.sched_getaffinity(0)); return max(1, min(n if n <= 8 else n - 1, int(memory() / 0.8e9), int(os.environ.get('PORT_JOBS') or 999)))
 class Refused(No): """the folder holds another game: our mark does not stay there"""
 def another(): return _('Another game is installed in this folder. Nothing was changed. Choose an empty or a new one.')
+def unlocking_over(to, g):
+    """What a setup that was ended by force while RPCS3 unlocked something has left: files of ours in ~setup/rpcs3/in, and what RPCS3 noted. Only in an installation of this game, and not while another window is at work there"""
+    to = Path(to); w = to / NEW; own = w / 'rpcs3/own'; at = w / 'rpcs3/in'; L = [p for n in ('RPCS3.log*', 'TTY.log') for p in own.rglob(n)] if own.is_dir() else []
+    if not (at.is_dir() or L) or not whose.begun(to, g): return
+    import fcntl; mark = w / whose.MARK; new = not mark.exists()
+    with open(mark, 'a') as b:
+        try:
+            fcntl.flock(b, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if (w / whose.BUSY).is_file():
+                with open(w / whose.BUSY, 'a') as o: fcntl.flock(o, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError: return
+        shutil.rmtree(at, ignore_errors=True); [p.unlink(missing_ok=True) for p in L]; new and mark.unlink()
+def plan_of(f):
+    """moving.json with everything in it that finish_moving asks for; what is no name of a file below the folder is left out. A file that was cut off, or written by hand, ends nobody's setup"""
+    p = whose.read(f); fine = lambda n: isinstance(n, str) and n and not n.startswith('/') and '..' not in Path(n).parts; names = lambda k: [n for n in p[k] if fine(n)] if isinstance(p.get(k), list) else []
+    return p | dict(put=names('put'), gone=names('gone'), left=names('left'), links={n: at for n, at in p['links'].items() if fine(n) and isinstance(at, str)} if isinstance(p.get('links'), dict) else {})
+def disarm(f, g):
+    """The folder is another game's, and the plan in it is ours and has no name: a setup of before 30 December 2026 wrote it over that game, and what it calls gone are that game's files. Such a setup may still lie there and carry it out; then it shall find nothing to delete. Everything else of it stays"""
+    p = plan_of(f); L = p.get('list'); w = f.parent
+    if not p['gone'] or not isinstance(L, dict) or L.get('program') or whose.of_list(L, g) != whose.OURS: return
+    import fcntl
+    try:
+        if (w / whose.BUSY).is_file():
+            with open(w / whose.BUSY, 'a') as o: fcntl.flock(o, fcntl.LOCK_EX | fcntl.LOCK_NB); write(f, json.dumps(p | dict(gone=[], left=p['left'] + p['gone'])).encode())
+        else: write(f, json.dumps(p | dict(gone=[], left=p['left'] + p['gone'])).encode())
+    except OSError: pass                                               # it is at work itself, or there is no room
 def finish_moving(to, g, mine=False):
     """The last step of an installation: the finished files of ~setup/new take their places. What is to be done is written down before (moving.json), so it can be done again from any point: when the device was switched off in the middle, the next start of the setup finishes it. mine: we hold the lock. Whose folder it is, is asked here once more: from here on files are replaced and deleted.
     Without the lock (somebody only looks) nothing is deleted: that waits in moving.json for the next installation. And nothing is deleted at all by the plan of a setup before 30 December 2026: it may have been at work over another game, then "gone" has that game's files. -> the files that were left for this reason"""
@@ -39,8 +65,9 @@ def finish_moving(to, g, mine=False):
     if not f.is_file(): return []
     if (of := whose.whose(to, g)) != whose.OURS:
         if mine and of == whose.OTHER: f.unlink(); raise Refused(another())
+        if of == whose.OTHER: disarm(f, g)
         return []
-    p = whose.read(f)
+    p = plan_of(f)
     if not mine and not p.get('put') and not p.get('links') and (to / LIST).is_file(): return []      # everything has its place, only the deleting waits
     import fcntl
     with open(w / whose.MARK, 'a') as b:
@@ -50,9 +77,9 @@ def finish_moving(to, g, mine=False):
                 if (w / whose.BUSY).is_file():
                     with open(w / whose.BUSY, 'a') as o: fcntl.flock(o, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError: return []                                  # another window is at it
-        p = whose.read(f)
+        p = plan_of(f)
         if whose.of_list(p.get('list'), g) != whose.OURS: return []
-        old = p['list'].get('program') != g.PROGRAM; wait = [] if old else p['gone']; left = [*p.get('left', []), *(p['gone'] if old else [])]; gone = wait if mine else []      # wait: may be deleted, by an installation
+        old = p['list'].get('program') != g.PROGRAM; wait = [] if old else p['gone']; left = [*p['left'], *(p['gone'] if old else [])]; gone = wait if mine else []      # wait: may be deleted, by an installation
         new = w / 'new'; (to / LIST).unlink(missing_ok=True)           # from here to the end the folder counts as not complete
         for n in p['put']:
             if (new / n).is_file(): (to / n).parent.mkdir(parents=True, exist_ok=True); os.replace(new / n, to / n)
@@ -61,30 +88,31 @@ def finish_moving(to, g, mine=False):
         for d in sorted({q for n in gone for q in Path(n).parents if q.parts}, key=lambda q: -len(q.parts)):      # folders that are empty now
             try: (to / d).rmdir()
             except OSError: pass
-        write(to / LIST, json.dumps(p['list'], indent=0).encode()); os.sync()
         left = [n for n in left if (to / n).is_file()]
-        if mine: left and write(w / 'left.json', json.dumps(left).encode()); f.unlink()
+        if mine: write(to / LIST, json.dumps(p['list'], indent=0).encode()); os.sync(); left and write(w / 'left.json', json.dumps(left).encode()); f.unlink()
         else:
-            try: write(f, json.dumps(p | dict(put=[], links={}, gone=wait, left=left)).encode())      # the old setup may still lie in this folder: it must not find the names either
-            except OSError: pass                                       # no room for it: the same once more at the next start
+            try: write(f, json.dumps(p | dict(put=[], links={}, gone=wait, left=left)).encode()); os.sync(); write(to / LIST, json.dumps(p['list'], indent=0).encode()); os.sync()      # in this order: once there is a list nobody looks at the plan again, and the old setup may still lie in this folder: it must not find the names either
+            except OSError: return []                                  # no room for it: the folder counts as not complete, and the same is done once more at the next start
             [(w / n).is_file() and (w / n).unlink() for n in (whose.MARK, whose.BUSY)]
         return left
+def needs_update(g): return bool(g.UPDATE) and (getattr(g, 'UPDATE_NEEDED', False) or hasattr(g, 'version_of') and g.version_of(None) == g.UPDATE)       # the port is made for the program of the update: without it there is nothing to install. Other games go on without theirs, as they came on the disc
 class Install:
     """game: game.py; bin: our folder with tools; to: where it goes; parts: the lines of find.py (game, rpcs3, system, update), None = not there.
     tell(step name, share 0..1 of all, detail, seconds left or None); stop(); log(text)"""
     def __init__(self, game, bin_, to, parts, tell=lambda *a: None, stop=lambda: False, log=print, jobs=None, shaders=True, extra=None):
         self.g, self.bin, self.to, self.parts, self._tell, self.stop, self.log, self.jobs, self.shaders, self.extra = game, Path(bin_), Path(to), parts, tell, stop, log, jobs, shaders, extra
         self.bad = set(); self.work = self.to / NEW; finish_moving(self.to, game); self.had = {} if whose.whose(self.to, game) == whose.OTHER else listed(self.to); self.at = 'rpcs3'; self.t0 = time.time(); self.moved = {}; self.version = game.version_of(self.use_update())
-        if getattr(game, 'EXTRA', None) and (parts.get('extra') or self.has_kept()): self.version = game.EXTRA['version']      # what the player brought once stays
+        if getattr(game, 'EXTRA', None) and (getattr(parts.get('extra'), 'program', None) or self.has_kept()): self.version = game.EXTRA['version']      # what the player brought once stays
     # ---- what the player may bring besides (game.py: EXTRA). It lies with the player's things, for it is theirs, and an update of the port leaves it there
     def kept(self): return self.to / 'player/extra' / self.g.EXTRA['kept']
     def has_kept(self):                                                # a damaged one does not count: the disc's own takes its place
         try: return hashlib.sha1(self.kept().read_bytes()).hexdigest() == self.g.EXTRA['sha1']
         except OSError: return False
+    def has_extra(self): return self.has_kept() or bool(self.g.EXTRA.get('program_optional')) and any((self.to / 'player/extra' / f'{k}.txt').is_file() for k in self.g.EXTRA['packages'])      # an earlier setup has added it
     def packs_to_do(self):
         x = self.parts.get('extra'); return [k for k in x.packages if not self.unpacked(k)] if x else []
     def unpacked(self, k):                                             # remembered file by file: one that is gone or has another size since is unpacked again
-        try: L = (self.to / 'player/extra' / f'{k.content}.txt').read_text('utf8').splitlines(); return L[0] == str(k.bytes) and len(L) > 1 and all((self.to / 'player/dev_hdd0/game' / self.g.TITLE_ID / l.partition(' ')[2]).stat().st_size == int(l.partition(' ')[0]) for l in L[1:])
+        try: L = (self.to / 'player/extra' / f'{k.content}.txt').read_text('utf8').splitlines(); return L[0] == str(k.bytes) and len(L) > 1 and all(any(p.is_file() and p.stat().st_size == int(l.partition(' ')[0]) for p in (self.to / 'player' / d / 'dev_hdd0/game' / self.g.TITLE_ID / l.partition(' ')[2] for d in ('aside', '.'))) for l in L[1:])      # aside: where the game itself puts what is no saved game
         except (OSError, ValueError, IndexError): return False
     def make_extra(self):
         x = self.parts.get('extra')
@@ -99,10 +127,12 @@ class Install:
             for p in below(got): t = P / 'dev_hdd0/game' / self.g.TITLE_ID / p.relative_to(got); t.parent.mkdir(parents=True, exist_ok=True); os.replace(p, t)
             write(K.parent / f'{k.content}.txt', (f'{k.bytes}\n' + ''.join(here)).encode())
         for n, p in x.rights.items(): t = P / 'dev_hdd0/home/00000001/exdata' / f'{n}.rap'; t.parent.mkdir(parents=True, exist_ok=True); write(t, p.read_bytes())
+        if not x.program: return                                       # the program of the disc plays them too
         b = x.program.read_bytes()
         if hashlib.sha1(b).hexdigest() != self.g.EXTRA['sha1']: raise ps3.NotRight('extra')
         write(K, b)                                                    # last of all: from now on it counts
     # ---- what is there already
+    def update_needed(self): return needs_update(self.g)
     def use_update(self): return bool(self.parts.get('update')) or (not self.parts.get('game') and self.old_part('data/game/update/PARAM.SFO')) or (self.g.UPDATE and self.had.get('game') == self.g.UPDATE)
     def old_part(self, name): return name not in self.bad and name in self.had.get('files', {}) and (self.to / name).is_file()
     def have_disc(self): return self.have('data/game/disc/', len(getattr(self.g, 'DISC_NEEDED', ())) or self.g.DISC_FILES)
@@ -131,15 +161,22 @@ class Install:
         try: r = json.loads((self.work / 'names.json').read_text('utf8')); return {a: b for a, b in r.items() if isinstance(b, str)} if isinstance(r, dict) else {}
         except (OSError, ValueError): return {}
     def lacks(self):                                                   # which of the player's things this installation still needs
-        r = []; v = self.version; code = self.code_fits(); E = {Path(x[3]).name for x in self.g.encrypted(v)}; exe = not self.to_decrypt()
+        r = []; v = self.version; code = self.code_fits(); E = {Path(x[3]).name for x in self.g.encrypted(v)}; exe = not self.to_unlock()
         if not self.have_disc() and not self.parts.get('game'): r.append('game')
         if self.version == self.g.UPDATE and not self.have('data/game/update/') and not self.parts.get('update'): r.append('update')
         if not exe or (self.version == self.g.UPDATE and not self.have('data/game/update/') and not getattr(self.parts.get('update'), 'folder', False)):
             if not self.parts.get('rpcs3'): r.append('rpcs3')
-            if any(x[0][0] == 'system' for x in self.to_decrypt()) and not self.parts.get('system'): r.append('system')
+            if any(x[0][0] == 'system' for x in self.to_unlock()) and not self.parts.get('system'): r.append('system')
         elif self.packs_to_do() and not self.parts.get('rpcs3'): r.append('rpcs3')
         return r
     def to_decrypt(self): return [x for x in self.g.encrypted(self.version) if x[0][0] != 'extra' and not (self.old_part('data/' + x[3]) and self.old_right(x))]      # what is not there yet, or not right
+    def to_unlock(self): return [x for x in self.to_decrypt() if not self.is_open(x)]      # of these what RPCS3 has to do
+    def is_open(self, x):                                              # unlocked already: in the copy, in the update, by itself, or in what is installed here
+        (where, name), sha = x[0], x[4]; p = self.parts.get(dict(disc='game').get(where, where))
+        if sha in (self.parts.get('open') or {}): return True
+        if where not in ('disc', 'update'): return False
+        if p: return sha in getattr(p, 'open', ())
+        return opened.at(self.g, x, self.to / 'data/game' / where / name) == opened.YES
     def old_right(self, x):
         try: b = (self.to / 'data' / x[3]).read_bytes()
         except OSError: return False
@@ -195,7 +232,7 @@ class Install:
             if room < need: raise No(_('There is not enough room: {n} are needed, {f} are free.', n=size(need), f=size(room)))
             self.done = self.read_done(); code_old = self.code_fits(); self.plan = dict(g.SECONDS); upd = self.version == g.UPDATE; have_upd = self.have('data/game/update/')
             exe_old = all(self.old_part('data/' + x[3]) and self.old_right(x) for x in g.encrypted(self.version))
-            todo = self.to_decrypt()
+            todo = self.to_unlock()
             if not todo: self.plan['rpcs3'] = self.plan['decrypt'] = 0
             if not upd or have_upd or getattr(self.parts.get('update'), 'folder', False): self.plan['update'] = 0
             made_old = code_old and exe_old and self.have('data/exe/', len(g.encrypted(self.version)) + 1)      # what the translators lay beside the programs: the game reads it at every start
@@ -323,21 +360,39 @@ class Install:
             (where, name), a, b, to, sha, kind = x; out = self.work / to; self.tell(i / len(E))
             if out.is_file() and hashlib.sha1(out.read_bytes()).hexdigest() == sha: continue
             if old or (self.old_part('data/' + to) and self.old_right(x)): data = (self.to / 'data' / to).read_bytes()
-            elif kind == 'data': data = self.source(where, name)       # a file of the system software that is not encrypted (the console's MP3 decoder)
-            else: data = self.rp.decrypt(self.source(where, name), a, b)
+            elif kind == 'data': p = (self.parts.get('open') or {}).get(sha); data = Path(p).read_bytes() if p else self.source(where, name)       # a file of the system software that is not encrypted (the console's MP3 decoder)
+            else:
+                p = (self.parts.get('open') or {}).get(sha); data = Path(p).read_bytes() if p else self.source(where, name); how, t = opened.ready(self.g, x, data)
+                if how in (opened.YES, opened.OTHER): data = t; self.log(f'{b}: unlocked already')
+                elif how == opened.CHANGED: raise No(_('{f} here is unlocked already, but it was changed (patched), or it belongs to another version.', f=a))
+                elif self.rp is None: raise No(_('{w} could not be read.', w=a))      # it was there when the page was made
+                else: data = self.rp.decrypt(data, a, b, self.handed(to))
             if kind == 'library':
                 k, data = ps3.library(data, sha)
                 if k is None: raise No(_('RPCS3 could not decrypt {w}. Is your copy of the disc complete?', w=a))
-                if k == 'other': self.other = True; self.log(f'WARNING: {a} is of a system software that was not tested')
-            elif hashlib.sha1(data).hexdigest() != sha: raise No(_('{w} is not what this port was made from. Check that your copy of the disc and of the update are as they were made.', w=b))
+                if k == 'other': self.other = True; self.log(f'WARNING: {a} is not the tested one: it is from another version of the system software, or it was changed')
+            elif hashlib.sha1(data).hexdigest() != sha: raise No(_('{w} is not what this port was made from. Check that your copy of the disc and of the update are as they were made.', w=b) + (' ' + _('A translated copy: put this one file out of an unchanged copy of yours in its place.') if where == 'disc' else ''))
             write(out, data)
+    def handed(self, to):
+        """What a program is opened with that another one starts (game.py, STARTED_BY): the 16 bytes that the starter hands to the console's system, as RPCS3 asks for them. Out of the player's own file, for this one start of RPCS3; never shown, logged or written"""
+        s = getattr(self.g, 'STARTED_BY', {}).get(to)
+        if not s: return None
+        (where, name), a, b, place = s; d = self.source(where, name); d = opened.unwrap(d) or self.rp.decrypt(d, a, b); big = lambda at, n: int.from_bytes(d[at:at + n], 'big')
+        if d[:6] == b'\x7fELF\2\2':
+            for i in range(big(56, 2)):
+                h = big(32, 8) + i * big(54, 2); at, va, n = big(h + 8, 8), big(h + 16, 8), big(h + 32, 8)
+                if big(h, 4) == 1 and va <= place and place + 16 <= va + n and at + place - va + 16 <= len(d): return d[at + place - va:][:16].hex().encode() + b'\n'
+        raise No(_('{w} is not what this port was made from. Check that your copy of the disc and of the update are as they were made.', w=a) + (' ' + _('A translated copy: put this one file out of an unchanged copy of yours in its place.') if where == 'disc' else ''))
     def source(self, where, name):
         if where == 'extra': return self.kept().read_bytes()
         if where == 'update': return (self.update_from / name).read_bytes()
         if where == 'system': return (self.flash / name).read_bytes()
         if (l := self.parts.get('game')):
-            with self.open_disc(l) as d: return d.read(d.find(name), 1 << 30)
-        return (self.to / 'data/game/disc' / name).read_bytes()
+            with self.open_disc(l) as d: return d.read(opened.place(self.g, d, name), 1 << 30)
+        with ps3.Folder(self.to / 'data/game/disc') as d:
+            q = opened.place(self.g, d, name)
+            if not q: raise FileNotFoundError(2, 'not there', name)
+            return d.read(q, 1 << 30)
     def open_disc(self, l): d = ps3.Iso(l.at) if l.image else ps3.Folder(l.at); d.name_rightly(getattr(self.g, 'DISC_NAMES', ())); return d
     def translate(self):
         w = self.work; key = self.recipe()
@@ -415,7 +470,7 @@ class Install:
         if names & {b'.init_array', b'.ctors'}: raise No(_('Compiling the game did not work: {w}', w='.init_array'))
     # ---- the disc and the update into the installation. They are the same in every version of ours, so they go to their places at once, each under another name until it is whole
     def make_disc(self):
-        self.L = {}; T = []; old = self.had.get('files', {}); u = self.update_from; l = self.parts.get('game'); disc = None
+        self.only_ours(); self.L = {}; T = []; old = self.had.get('files', {}); u = self.update_from; l = self.parts.get('game'); disc = None
         if self.have_disc(): T += [(None, n, v) for n, v in old.items() if n.startswith('data/game/disc/')]
         else:
             d = disc = self.open_disc(l); names = [n for n in d.files if not n.startswith('PS3_UPDATE/')]

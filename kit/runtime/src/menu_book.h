@@ -15,9 +15,22 @@ struct Shown {                                                        // which l
     bool above() const { return first > 0; } bool below() const { return first + places < lines; }
 };
 enum class Press : unsigned char { UP, DOWN, LEFT, RIGHT, OK, BACK, DEFAULTS, APPLY };
+// One press, one step. The games' own menus count pictures, not time: at 30 a button that is held, or a short tap, is one step, at 300 it is many, and our question "save the changes?" and the page behind it took turns while circle was down (a player, 31 December 2026).
+// look() in every picture with what is held (1 << Press), take() when the game says that something was pressed: true if it counts. Yes and back need to be let go in between; the arrows go on while they are held, after a third of a second and then ten times a second.
+class OnePress {
+    uint32_t free_ = ~0u; double first[8]{}, last[8]{};
+public:
+    OnePress() { for (double& x : last) x = -9; }
+    void look(uint32_t held) { free_ |= ~held; }
+    bool take(Press p, double t) {
+        const int i = (int)p & 7; const bool arrow = p == Press::UP || p == Press::DOWN || p == Press::LEFT || p == Press::RIGHT; if (!arrow && t - last[i] < .06) return false; const uint32_t bit = 1u << i;      // arrows: a mouse wheel gives one notch every few ms, each let go in between
+        if (free_ & bit) { free_ &= ~bit; first[i] = last[i] = t; return true; }
+        if (t - last[i] >= .1 && arrow && t - first[i] >= .35) { last[i] = t; return true; } return false;
+    }
+};
 enum class Did : unsigned char { NOTHING, MOVED, CHANGED, OPENED, WENT_BACK, LEFT };      // for the sound and the animation: OPENED and WENT_BACK show another page, LEFT closes the menu
 struct MoreLine { std::string id, label, value; bool fixed = false; std::string hint; bool quiet = false; }; struct More { std::string title; std::vector<MoreLine> lines; bool asks = false; int focus = 0; bool away = false; };       // away: see View. a page that somebody else makes (menu_extras.cpp). label and title in English, value and hint as they are shown
-struct Outside {                                                      // what is not a setting. Empty ones have no line or do nothing
+struct Outside { /* more_ok gives back: nothing = stay, < back, = restart, ? ask and restart, ! ask and bring the new version, $ ask and open the setup, else the page to open */                                                      // what is not a setting. Empty ones have no line or do nothing
     std::function<void()> quit, restart, setup_again, shaders_again; std::function<void()> add_update, renew; std::string version;       // the setup for the update of the game; "1.00" is the game as it came on the disc
     std::function<void(bool)> capture; std::function<int()> captured; std::function<std::string(int)> key_name;       // captured: 0 = nothing yet, CANCELLED = a controller said back
     std::function<std::string(const std::string&)> key_label; std::function<std::string()> pad_cancels;       // what stands on a key ("Key 186" is Ö or ;). The buttons of the controller that end the waiting for a key, "B or Menu"; empty: there is no controller

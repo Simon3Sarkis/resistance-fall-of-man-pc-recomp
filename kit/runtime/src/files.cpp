@@ -2,19 +2,21 @@
 //   /dev_bdvd                       game/disc       (read only)
 //   /dev_hdd0/game/TITLE_ID         game/update     (read only; if the game has one)
 //   /app_home                       the folder of the program that runs: on the disc, or in the update if that brings the program
-//   everything the game writes      user/dev_hdd0/..., user/dev_hdd1/...
+//   everything the game writes      user/dev_hdd0/..., user/dev_hdd1/...; of its own folder what is no saved game (aside_of): user/aside/dev_hdd0/...
 // A file in user/ hides the one with the same name in game/, so the originals are never changed.
 #include "tape.h"
 #include "rt.h"
 #include "tricks.h"
 #include "game.h"
 #include <algorithm>
+#include <filesystem>
+#include <mutex>
 #include <set>
 #include <span>
 
 namespace tmx::rt {
 Paths paths; static const std::string& game_folder() { static const std::string f = folder_of_game(); return f; }
-std::vector<std::string> shader_folders() { std::vector<std::string> v{ paths.disc, paths.update }; if (game_file().extra.there()) { const char* u = getenv("TMX_USER"); v.push_back((u && *u ? std::string(u) : paths.user) + folder_of_game()); } return v; }      // the search runs before the paths are set, so the variable is asked
+std::vector<std::string> shader_folders() { std::vector<std::string> v{ paths.disc, paths.update }; if (game_file().extra.there()) { const char* u = getenv("TMX_USER"); const std::string own = u && *u ? std::string(u) : paths.user; v.push_back(own + folder_of_game()); v.push_back(own + "/aside" + folder_of_game()); } return v; }      // the search runs before the paths are set, so the variable is asked
 static std::wstring wide(const std::string& s) { int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0); std::wstring w(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), w.data(), n); return w; }
 static std::string narrow(const wchar_t* w) { int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr); std::string s(n - 1, 0); WideCharToMultiByte(CP_UTF8, 0, w, -1, s.data(), n, nullptr, nullptr); return s; }
 static bool starts(const std::string& s, const std::string& p) { return s.size() >= p.size() && !_strnicmp(s.c_str(), p.c_str(), p.size()) && (s.size() == p.size() || s[p.size()] == '/'); }
@@ -41,9 +43,20 @@ static const std::string& temporary_drive() {
     return paths.user;                                                 // not on Linux yet
 #endif
 }
+// Launchers copy user/dev_hdd0/game/TITLE_ID into the cloud, because a saved game can lie there. What does not belong to it has a place of its own: the pictures for the console's menu, and what the game names (not_saves)
+static bool aside_of(const std::string& s) {
+    const std::string& g = game_folder(); if (!starts(s, g) || s.size() <= g.size()) return false; const std::string r = s.substr(g.size()); for (auto& x : not_saves) if (starts(r, x)) return true;
+    if (r.find('/', 1) != std::string::npos || r.find('.') == std::string::npos) return false; for (const char* x : { "/ICON0", "/ICON1", "/PIC0", "/PIC1", "/PIC2", "/SND0" }) if (!_strnicmp(r.c_str(), x, strlen(x))) return true; return false;
+}
+static void put_aside() {                                              // what an older version, or a copy from the cloud, has left among the saved games. What cannot be moved stays and is used there
+    namespace fs = std::filesystem; std::error_code e; const fs::path from = wide(paths.user + game_folder()), to = wide(paths.user + "/aside" + game_folder()); std::vector<fs::path> files, folders; fs::create_directories(to, e); for (auto& x : not_saves) fs::create_directories((to / wide(x.substr(1))).parent_path(), e); if (!fs::is_directory(from, e)) return;
+    for (auto i = fs::recursive_directory_iterator(from, fs::directory_options::skip_permission_denied, e); !e && i != fs::recursive_directory_iterator(); i.increment(e)) { std::string s = game_folder() + "/" + narrow(i->path().lexically_relative(from).generic_wstring().c_str()); if (e || !aside_of(s)) continue; std::error_code w; (i->is_directory(w) ? folders : files).push_back(i->path()); }
+    size_t n = 0; for (auto& f : files) { std::error_code w; const fs::path t = to / f.lexically_relative(from); fs::create_directories(t.parent_path(), w); fs::rename(f, t, w); n += !w; } for (size_t i = folders.size(); i--;) { std::error_code w; fs::remove(folders[i], w); }      // only empty ones go
+    if (n) log("files: %zu of %zu files that are no saved games lie in %s now", n, files.size(), "user/aside");
+}
 static bool places(const std::string& guest, Places& p) {
     std::string s; if (!clean(guest, s)) return false; p = {};
-    if (starts(s, "/dev_bdvd")) p.original = paths.disc + s.substr(9); else if (starts(s, "/dev_hdd0") || starts(s, "/dev_hdd1")) { p.own = (tricks::moved(s) ? paths.user + "/extras" : starts(s, "/dev_hdd1") ? temporary_drive() : paths.user) + s; if (game_file().has_update && starts(s, game_folder())) p.original = paths.update + s.substr(game_folder().size()); }
+    if (starts(s, "/dev_bdvd")) p.original = paths.disc + s.substr(9); else if (starts(s, "/dev_hdd0") || starts(s, "/dev_hdd1")) { p.own = (tricks::moved(s) ? paths.user + "/extras" : starts(s, "/dev_hdd1") ? temporary_drive() : paths.user) + s; if (aside_of(s)) { static std::once_flag once; std::call_once(once, put_aside); const std::string a = paths.user + "/aside" + s; if (exists(wide(a)) || !exists(wide(p.own))) p.own = a; } if (game_file().has_update && starts(s, game_folder())) p.original = paths.update + s.substr(game_folder().size()); }
     else if (starts(s, "/dev_flash") && s.size() > 11) { for (auto& d : game_file().data) if (d.place_of == "system" && s.substr(11) == d.from) { p.original = d.file; return true; } return false; }      // of the console's system software only what game.txt names as [data]
     else return false; return true;
 }
@@ -128,7 +141,7 @@ static u64 stat_file(u32 fd, u32 at) { auto f = find(fd); if (!f) return EBADF_;
 // ---- folders: what the game wrote and the originals together
 static u64 open_folder(const std::string& name, u32& fd) {
     Places p; if (!places(name, p)) return ENOENT_; auto f = std::make_shared<File>(); f->folder = true; f->path = name; f->disc = p.own.empty(); std::set<std::string> seen; bool any = false;
-    for (auto& dir : { p.own, p.original }) if (!dir.empty()) {
+    const std::string aside = !p.own.empty() && p.own.starts_with(paths.user + game_folder()) ? paths.user + "/aside" + p.own.substr(paths.user.size()) : std::string(); for (auto& dir : { p.own, aside, p.original }) if (!dir.empty()) {
         DWORD a = GetFileAttributesW(wide(dir).c_str()); if (a == INVALID_FILE_ATTRIBUTES) continue; if (!(a & FILE_ATTRIBUTE_DIRECTORY)) return ENOTDIR_; any = true;
         WIN32_FIND_DATAW d; HANDLE h = FindFirstFileW((wide(dir) + L"/*").c_str(), &d); if (h == INVALID_HANDLE_VALUE) continue;
         do { std::string n = narrow(d.cFileName), k = n; for (char& x : k) x = (char)tolower((u8)x); if (n.size() < 256 && seen.insert(k).second) f->list.push_back({ n, { d.dwFileAttributes, d.ftCreationTime, d.ftLastAccessTime, d.ftLastWriteTime, d.nFileSizeHigh, d.nFileSizeLow } }); } while (FindNextFileW(h, &d)); FindClose(h); }

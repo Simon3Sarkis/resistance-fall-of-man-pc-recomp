@@ -29,6 +29,8 @@ from our other PC ports (rexglue SDK) and were changed for this game:
 Inside the programs:
   Dear ImGui 1.92.5 ...................... MIT, Copyright (c) 2014-2025 Omar Cornut     imgui.txt
   SDL 3.5.0 (controllers) ................ zlib, Copyright (c) 1997-2026 Sam Lantinga   SDL3.txt
+  puff 2.3 (two functions, altered: how
+  packed data is unpacked) .............. zlib, Copyright (c) 2002-2013 Mark Adler      puff.txt
   AMD FSR 3.1.6 (upscaling) .............. MIT, Copyright (C) 2026 Advanced Micro Devices, Inc.
                                            AMD-FSR3.txt
   Roboto Medium (titles, when the letters of your copy are not there)  Apache 2.0        title-font.txt
@@ -49,9 +51,9 @@ Next to them:
   tools\python (Python 3.12) ............. Python Software Foundation License           Python.txt
 
 Not included, but used: RPCS3 (GPL 2.0), which decrypts the program of your own copy. It is your own, or
-the setup downloads it when you press "Get what is missing", unchanged, from its project's page:
+the setup downloads it when you say yes to that, unchanged, from its project's page:
   https://github.com/RPCS3/rpcs3-binaries-win   its source and licence: https://github.com/RPCS3/rpcs3
-Not included either: the PS3 system software. When you press that button, the setup downloads
+Not included either: the PS3 system software. When you say yes, the setup downloads
 it from Sony's own servers. Sony's terms of use apply to it:
   https://www.playstation.com/en-us/support/hardware/ps3/system-software/
 Not included: NVIDIA DLSS. The game downloads it only when you choose it in the options and accept its maker's licence,

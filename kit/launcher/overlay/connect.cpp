@@ -19,6 +19,7 @@
 #include "hdr.h"
 #include "new_version.h"
 #include "tricks.h"
+#include "trophies.h"
 #include "../src/pointer.h"
 #include <rex/ui/menu_cursor.h>
 #include <windowsx.h>
@@ -95,7 +96,7 @@ void overlay_start(bool on) {                                         // after p
         if (part == "sound" && name == "on") sound_set(v != "0"); if (part != "picture") return; if (name == "fullscreen") gpu::window_change(v != "0", 0, 0); else if (u32 w = 0, h = 0; name == "window") { if (sscanf(v.c_str(), "%ux%u", &w, &h) == 2) gpu::window_change(-1, w, h); }
         else if (name == "vsync") { gpu::show_vsync(v != "0"); rate_ask(pc::value("frame_rate").c_str(), v != "0"); } else if (name == "fps") rate_ask(v.c_str()); else if (name == "even_frames") even_set(v != "0"); });
     pc::on_change([](const std::string& part, const std::string& name, const std::string& v) {      // what used to count from the next start only
-        if (part == "sound" && name == "on") sound_set(v != "0"); if (part == "sound" && name == "device") sound_device_set(v); if (part == "sound" && name == "night_mode") sound_night(v != "0"); if (part == "game" && name == "pause_background") pause_background(v != "0"); if (part != "picture") return; if (name == "fullscreen") gpu::window_change(v != "0", 0, 0); else if (u32 w = 0, h = 0; name == "window") { if (sscanf(v.c_str(), "%ux%u", &w, &h) == 2) gpu::window_change(-1, w, h); }
+        if (part == "sound" && name == "on") sound_set(v != "0"); if (part == "sound" && name == "device") sound_device_set(v); if (part == "sound" && name == "night_mode") sound_night(v != "0"); if (part == "game" && name == "pause_background") pause_background(v != "0"); if (part == "game" && name == "trophy_messages") trophies::messages_set(v); if (part != "picture") return; if (name == "fullscreen") gpu::window_change(v != "0", 0, 0); else if (u32 w = 0, h = 0; name == "window") { if (sscanf(v.c_str(), "%ux%u", &w, &h) == 2) gpu::window_change(-1, w, h); }
         else if (name == "vsync") { gpu::show_vsync(v != "0"); rate_ask(pc::value("frame_rate").c_str(), v != "0"); } else if (name == "fps") rate_ask(v.c_str()); else if (name == "even_frames") even_set(v != "0"); });
     gpu::size_refused = [](u32, u32 got, u32 w, u32 h) { notice(menus::filled(menus::tr("Internal resolution: this graphics card can do %1 at most (%2)."), std::to_string(got) + "%", std::to_string(w) + " x " + std::to_string(h))); };
     pc::on_change([](const std::string& part, const std::string& name, const std::string& v) { if (part == "picture" && name == "overlay") ov::performance(v == "advanced" ? 2 : v == "counter" ? 3 : v == "basic"); });
@@ -106,7 +107,7 @@ void overlay_start(bool on) {                                         // after p
     program_ends = [](int code) { if (!code && after == pc::Leave::restart && newer::wanted) std::_Exit(78);      /* start.sh brings the new version then */ if (!code && after == pc::Leave::restart) deck_again(); };      // no launcher waits here to start the game once more
 #endif
     rows_by_hand();
-    pc::on_change([](const std::string& part, const std::string& name, const std::string& v) { if (part == "extras") tricks::set(name, v); }); if (tricks::on()) ov::sign("EXTRAS");
+    pc::on_change([](const std::string& part, const std::string& name, const std::string& v) { if (part == "extras") tricks::set(name, v); }); if (tricks::on()) ov::sign("EXTRAS", 10);      // only at each start: a player had it in the picture for good and could not get rid of it
     if (const char* o = getenv("TMX_OVERLAY")) ov::performance(!strcmp(o, "advanced") ? 2 : !strcmp(o, "counter") ? 3 : !strcmp(o, "basic"));
     if (const char* t = getenv("TMX_LEAVE")) { static double at; static std::string how; if (const char* c = strchr(t, ',')) { at = atof(t); how = c + 1; _putenv("TMX_LEAVE="); CloseHandle(CreateThread(nullptr, 0, [](void*) -> DWORD { Sleep((DWORD)(at * 1000)); if (how == "restart") pc::add_update(); else if (how == "setup") pc::setup_again(); else pc::quit(); return 0; }, nullptr, 0, nullptr)); } }
 }

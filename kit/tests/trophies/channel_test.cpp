@@ -1,4 +1,5 @@
 // The channel to RecompLauncher (runtime/src/launcher_channel.cpp) against a pretended launcher in this program: a pipe that is late, breaks, does not read, and says things in pieces.   channel_test
+#include "trophies.h"
 #include "launcher_channel.h"
 #include <chrono>
 #include <cstdio>
@@ -21,6 +22,8 @@ static string session(int i) { return "TmxChannelTest-" + std::to_string(GetCurr
 static string heard; static channel::Setup who() { return { "ps3", "1.0.0", "", [](const char* s) { heard += s; heard += '\n'; } }; }
 static string without_frame(string s) { if (size_t a = s.find(",\"frame\":"); a != string::npos) { size_t e = a + 9; while (e < s.size() && isdigit((unsigned char)s[e])) e++; s.erase(a, e - a); } return s; }
 int main() {
+    { namespace T = tmx::rt::trophies; auto has = [](const char* w, bool platinum, bool told) { return T::has_message(T::messages_of(w), platinum, told); };      // the row "messages": automatic, on, off
+      for (const char* w : { "auto", "", "nonsense" }) CHECK(has(w, false, false) && !has(w, false, true) && has(w, true, true)); CHECK(has("on", false, true) && has("on", false, false) && has("on", true, true)); CHECK(!has("off", false, false) && !has("off", false, true) && !has("off", true, false) && !has("off", true, true)); }
     using namespace channel; _putenv("RL_SESSION="); CHECK(!start(who())); trophy(1, false); save_loaded(); casual("x"); CHECK(!connected() && !shows_messages());      // the launcher did not start the game
     // one line of JSON
     CHECK(word_of("{\"t\":\"quiet\"}", "t") == "quiet"); CHECK(word_of("{ \"a\" : 1 , \"t\" : \"list\", \"b\":2}", "t") == "list"); CHECK(word_of("{\"x\":{\"t\":\"quiet\"},\"t\":\"peek\"}", "t") == "peek"); CHECK(word_of("{\"x\":[{\"t\":\"quiet\"}]}", "t").empty()); CHECK(word_of("{\"a\":\"\\\"t\\\":\\\"quiet\",\"t\":\"x\"}", "t") == "x"); CHECK(word_of("{\"a\":\"t\",\"b\":\"quiet\"}", "t").empty()); CHECK(word_of("{\"t\":5,\"b\":\"quiet\"}", "t").empty());

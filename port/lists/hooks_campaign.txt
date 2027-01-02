@@ -29,3 +29,4 @@ D37B0 ; chooses table and places for 5.1 and 7.1: src/game.cpp, speakers()
 1532B8 ; pushes a burst hose with its steam
 14ED04 ; lets a hose rest that does not move any more
 14FFAC ; draws a hose: src/hoses.cpp, draw()
+2AA7BC ; moves the player for one picture and makes their real speed of it: src/push.cpp

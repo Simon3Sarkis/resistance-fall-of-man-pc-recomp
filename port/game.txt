@@ -7,7 +7,7 @@ title_id = BCES00001
 same_disc = BCUS98107                            ; the USA disc: the same two programs, every file as long (a player, issue 9, 29 December 2026). The game is told BCES00001
 program = My Game                 ; the name of the program (.exe); a colon may not stand in it
 short_name = ResistanceFallOfMan
-version = 1.0.6                                  ; of the port
+version = 1.0.7                                  ; of the port
 icon = icon/game.ico                             ; below launcher; a plain one of our own
 page = Simon3Sarkis/resistance-fall-of-man-pc-recomp        ; the public page with the releases: "Check for updates" looks there. Open to everybody from 1.0.0 on
 copy_size = 17.3 GB
@@ -30,6 +30,7 @@ code = generated/menu
 spu = exe/game/spu_menu
 hooks = lists/hooks_menu.txt
 patches = lists/patches_menu.txt
+frame = lists/EBOOT.frame                         ; the tables of its file, numbers only: a copy that is unlocked already is known by them (kit: tools/program_frame.py)
 
 [program campaign]                               ; TMX_PROGRAM=campaign starts it
 start = /dev_bdvd/PS3_GAME/USRDIR/game.self
@@ -41,6 +42,7 @@ code = generated/campaign
 spu = exe/game/spu_campaign
 hooks = lists/hooks_campaign.txt
 patches = lists/patches_campaign.txt
+frame = lists/game.frame
 
 [system]
 version = 04.92                                  ; the console's system software from which the library comes
@@ -55,8 +57,9 @@ imports_from = 1000
 
 [extra]                                          ; optional, the player brings all of it: the two map packs of the console's shop, their licence files, and the updated menus' program (Insomniac's 7th patch, 2007) that can play them
 title = Map packs
-about = The map packs (.pkg), their licence files (.rap) and the updated EBOOT (.elf)
+about = The map packs (.pkg) and their licence files (.rap)
 program = menu
+program_optional = yes
 sha1 = 13abaeb695ea6ba5562648102abb4d0d6151114a
 bytes = 10217944
 hooks = lists/hooks_extra.txt

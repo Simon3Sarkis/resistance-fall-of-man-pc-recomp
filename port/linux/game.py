@@ -1,6 +1,6 @@
 """My Game (2006) for the general Linux setup (kit: linux_setup). Everything that is this game and no other: what the player's files have to look like, and the steps from them to the game's own code. The steps are those of build/made/prepare.txt (Windows)."""
 from words import _
-TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.6'; SAME_DISCS = ('BCUS98107',)      # the USA disc: the same two programs
+TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'My Game', 'resistance-fall-of-man', 'ResistanceFallOfMan', 'BCES00001', '1.0.7'; SAME_DISCS = ('BCUS98107',)      # the USA disc: the same two programs
 PAGE = 'Simon3Sarkis/resistance-fall-of-man-pc-recomp'                 # the public page with the releases: "Check for updates" looks there
 CODE = 'tmx_code.so'                                                   # the player's half: the game's own two programs, translated and compiled here
 EDITION = 'My Game, European edition (BCES00001)'; SOUNDS_LIKE = ('resistancefallofman',)
@@ -20,8 +20,10 @@ def WHAT_TO_BRING(): return _('It is the European edition, BCES00001, or the USA
 def UPDATE_HELP(): return ''
 # What the player may bring besides, all of it theirs: the two map packs, their licence files and the updated menus' program that can play them (game.txt, [extra]). As a version of its own: only that program and its lists are others
 PACKS = '1.00 with the map packs'
-EXTRA = dict(version=PACKS, title=lambda: _('Map packs'), about=lambda: _('The map packs (.pkg), their licence files (.rap) and the updated EBOOT (.elf), decrypted. They may lie in the same folder as the rest.'), kept='EBOOT.elf', bytes=10217944, sha1='13abaeb695ea6ba5562648102abb4d0d6151114a', packages={'EP9000-BCES00001_00-RFOMMAPPACK00001': 'Map Pack 1', 'EP9000-BCES00001_00-RFOMMAPPACK00002': 'Map Pack 2'})
+EXTRA = dict(version=PACKS, title=lambda: _('Map packs'), about=lambda: _('The map packs (.pkg) and their licence files (.rap). They may lie in the same folder as the rest.'), kept='EBOOT.elf', program_optional=True, bytes=10217944, sha1='13abaeb695ea6ba5562648102abb4d0d6151114a', packages={'EP9000-BCES00001_00-RFOMMAPPACK00001': 'Map Pack 1', 'EP9000-BCES00001_00-RFOMMAPPACK00002': 'Map Pack 2'})
 EBOOT = {'1.00': 'a33494999e0bc60296bb7ab159d4da420f4e25e5', PACKS: EXTRA['sha1']}; CHANGES = {'1.00': 'patches_menu.txt', PACKS: 'patches_extra.txt'}
+_F = lambda n: next((p.read_text('utf8') for p in (_P(__file__).with_name(n), _P(__file__).resolve().parents[1] / 'lists' / n) if p.is_file()), None)
+FRAMES = {a: t for a, t in ((EBOOT['1.00'], _F('EBOOT.frame')), ('45cca7e7ec8e3cec0b9bccc1d204f3cf7159b468', _F('game.frame'))) if t}      # the tables of both programs, numbers only: a copy that is unlocked already is known by them
 def version_of(update): return '1.00'
 def encrypted(version):                                                # from, the name for RPCS3, the name it gives, where to, SHA-1 of the right one, kind
     return [(('extra', 'EBOOT.elf'), '', '', 'exe/game/EBOOT.elf', EBOOT[version], 'data') if version == PACKS else (('disc', 'PS3_GAME/USRDIR/EBOOT.BIN'), 'EBOOT.BIN', 'EBOOT.elf', 'exe/game/EBOOT.elf', EBOOT[version], 'program'),

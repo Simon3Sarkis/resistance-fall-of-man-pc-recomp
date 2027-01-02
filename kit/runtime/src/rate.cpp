@@ -5,6 +5,7 @@
 #include "rt.h"
 #include "rate.h"
 #include "waits.h"
+#include "turns.h"
 #include <algorithm>
 #include <bit>
 #include <mutex>
@@ -19,8 +20,19 @@ bool time_is_slowed() { return slow().load()->real != INT64_MAX; }
 u32 time_slow() { const Slow& s = *slow().load(); if (s.times == 1 && s.before == 1) return 1; LARGE_INTEGER t; QueryPerformanceCounter(&t); return t.QuadPart < s.real ? s.before : s.times; }
 void slow_set(u32 times) { LARGE_INTEGER t; QueryPerformanceCounter(&t); const Slow& s = *slow().load(); slow() = new Slow{ t.QuadPart, slowed(s, t.QuadPart), t.QuadPart < s.real ? s.before : s.times, times }; }   // a few times in a test
 static std::atomic<u32> wanted{ 30 }; std::atomic<u32> flips_asked{ 0 }, flips_shown{ 0 };
-static u32 display_rate() { DEVMODEW m{}; m.dmSize = sizeof m; u32 n = EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &m) && m.dmDisplayFrequency > 1 ? m.dmDisplayFrequency : 60; const char* v = getenv("TMX_VSYNC"); return !v || atoi(v) ? n + std::max(1u, n / 50) : n; }   // with vertical sync the display itself holds the pictures back, and our limit lies just above it: two clocks of nearly the same speed would drop a picture now and then
-static u32 rate_from(const char* s, bool& ok) { ok = true; if (!s || !*s) return 30; if (!_stricmp(s, "unlimited")) return 0; u32 n = !_stricmp(s, "display") ? display_rate() : (u32)std::max(0, atoi(s)); if (n > RATE_MOST) { log("%s: more than %u pictures a second are not drawn", s, RATE_MOST); return RATE_MOST; } ok = n >= 30; return ok ? n : 30; }
+static u32 screen_rate() { DEVMODEW m{}; m.dmSize = sizeof m; return EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &m) && m.dmDisplayFrequency > 1 ? m.dmDisplayFrequency : 60; }
+// With vertical sync the display itself holds the pictures back, and our limit lies just above it: then up to two finished pictures wait for the display, and a hitch is not seen. With a limit of the display's own number the two clocks drift against each other, and this reserve comes and goes: 2 to 10 ms instead of 14
+// (issue 11, 1 January 2027; alone on the PC both are even, beside another game 0 to 17 turns of the display were missed in 11 seconds with "144" and 0 to 2 with this). A lower number stays: whoever caps below the display wants the shorter way from the hand to the screen, or has a display with a variable rate
+static constexpr u32 above_the_screen(u32 n, u32 screen, bool vsync) { const u32 near_by = screen / 50 ? screen / 50 : 1; return vsync && n >= screen && n < screen + near_by ? screen + near_by : n; }
+static_assert(above_the_screen(144, 144, true) == 146 && above_the_screen(144, 143, true) == 145 && above_the_screen(143, 144, true) == 143 && above_the_screen(145, 144, true) == 146 && above_the_screen(146, 144, true) == 146);
+static_assert(above_the_screen(144, 144, false) == 144 && above_the_screen(120, 144, true) == 120 && above_the_screen(72, 144, true) == 72 && above_the_screen(160, 144, true) == 160);      // without vertical sync, or far from the display: as it was asked for
+static_assert(above_the_screen(60, 60, true) == 61 && above_the_screen(60, 59, true) == 60 && above_the_screen(240, 240, true) == 244 && above_the_screen(240, 360, true) == 240 && above_the_screen(90, 90, true) == 91);
+static bool vsync_asked() { const char* v = getenv("TMX_VSYNC"); return !v || atoi(v); }
+static std::atomic<u32> most_now{ RATE_MOST };                           // `unlimited`: how close together pictures may come at the most; on a display of 240 turns with vertical sync a little more, for the same reason. It is the display that holds them back there
+static u32 rate_from(const char* s, bool& ok) {
+    ok = true; const u32 screen = screen_rate(); const bool sync = vsync_asked(); most_now = above_the_screen(rate_most(), screen, sync); if (!s || !*s) return 30; if (!_stricmp(s, "unlimited")) return 0; const bool display = !_stricmp(s, "display"); u32 n = display ? screen : (u32)std::max(0, atoi(s));
+    if (n > RATE_MOST) { log("%s: more than %u pictures a second are not drawn", s, RATE_MOST); n = RATE_MOST; } ok = n >= 30; if (!ok) return 30; return display || n > 30 ? above_the_screen(n, screen, sync) : n;
+}
 u32 rate_now() { return wanted; }
 // Only between two pictures, by the thread of the game: a step of the physics that began with one rate must end with it.
 void rate_set(u32 fps) { wanted = fps; code_state().on[FPS] = fps != 30; code_state().part = 1; if (game.rate_changed) game.rate_changed(fps); log(fps == 30 ? "30 pictures a second, by the game's own clock" : fps ? "up to %u pictures a second" : "as many pictures a second as possible, at most %u", fps ? fps : RATE_MOST); }
@@ -61,15 +73,23 @@ static void even_flip(bool waited, u64 tick, u64 step) { even_late = even_late <
 static std::atomic<u64> wish{ 0 };                                     // (until, in ms of micros()) << 16 | pictures a second
 u32 rate_most() { static const u32 n = [] { const char* e = getenv("TMX_RATE_MOST"); const int x = e ? atoi(e) : 0; return x > 0 ? std::clamp((u32)x, 30u, 5000u) : RATE_MOST; }(); return n; }
 void rate_wish(u32 most, u32 milliseconds) { wish = most ? (micros() / 1000 + std::min(milliseconds, 10000u)) << 16 | std::clamp(most, 30u, 1000u) : 0; }
-static u64 give_way(u64 step, u64 now) {                              // microseconds from picture to picture: those of the limit, or of a wish for fewer pictures
-    static double given, before; static u64 last; if ((double)step != before) given = 0; before = (double)step; u64 w = wish; double want = w && now / 1000 < w >> 16 ? std::max((double)step, 1e6 / (double)(w & 0xFFFF)) : (double)step, time = std::min((double)(now - last) / 1e6, .1); last = now;
+static double given, before; static u64 give_way(u64 step, u64 now) {                              // microseconds from picture to picture: those of the limit, or of a wish for fewer pictures
+    static u64 last; if ((double)step != before) given = 0; before = (double)step; u64 w = wish; double want = w && now / 1000 < w >> 16 ? std::max((double)step, 1e6 / (double)(w & 0xFFFF)) : (double)step, time = std::min((double)(now - last) / 1e6, .1); last = now;
     if (given <= 0 || want >= given) given = want; else given = std::max(want, given / (1 + .1 * time)); return (u64)given;
 }
 // The thread of the graphics commands, before the game hears that the picture is shown. The next picture is due one step after the last was due, or now if that has passed: a late picture does not make the next one short.
 // TMX_EACH_SECOND=1: a line in the log for every second: how many pictures, and the longest time between two of them
 static void each_second() { static const bool on = getenv("TMX_EACH_SECOND") != nullptr; if (!on) return; static u64 from, last, longest; static u32 n; const u64 now = micros(); if (!from) { from = last = now; return; } longest = std::max(longest, now - last); last = now; n++; if (now - from >= 1000000) { log("second: %.1f pictures, the longest took %.1f ms", n * 1e6 / (double)(now - from), longest / 1000.0); from = now; n = 0; longest = 0; } }
+static u32 turns_each(double turns, u32 n) {                          // a picture for each so many turns of the screen; 0: the limit does not fit it
+    if (!n) return turns <= rate_most() * 1.01 ? 1 : 0; const double m = std::round(turns / n); return m < 1 ? 1 : std::abs(turns / m - n) <= .025 * n ? (u32)m : 0;
+}
+static bool by_the_screen(u32 n) {                                     // turns.h: with vertical sync, where the screen's turns are known
+    static TurnPace pace; static double step; static u32 each_before; const Turns t = time_is_slowed() ? Turns{} : turns_now(); const double now = (double)micros() / 1e6; const u32 each = t.step > 0 && !(wish && (u64)(now * 1e3) < wish >> 16) && given <= before * 1.001 ? turns_each(1 / t.step, n) : 0; if (!each) { pace.begin(); return false; }
+    if (each != each_before || std::abs(t.step / step - 1) > .01) pace.begin(); each_before = each; step = t.step; const double at = pace.next(now, t, each, turn_was_held());
+    if (at > now) { if (at - now > .0015) sleep_micros((u64)((at - now) * 1e6) - 1000); static const bool few = processors() <= 8; while ((double)micros() / 1e6 < at) { _mm_pause(); if (few) SwitchToThread(); } } return true;
+}
 void rate_wait() {
-    flips_shown++; each_second(); static u64 due; u32 n = wanted; if (n == 30) { due = 0; even_good = false; even_late = ~0u; return; } u64 now = micros(); u64 step = n ? 1000000 / n : 1000000 / rate_most(); step = give_way(step, now);
+    flips_shown++; each_second(); static u64 due; u32 n = wanted; if (n != 30 && by_the_screen(n)) { due = 0; even_good = false; even_late = ~0u; return; } if (n == 30) { due = 0; even_good = false; even_late = ~0u; return; } u64 now = micros(); u64 step = 1000000 / (n ? n : most_now.load()); step = give_way(step, now);
     if (due > now + step) due = now;                                  // the rate was raised, or the clock is another
     const bool waits = due > now; if (due > now) { if (due - now > 1500) sleep_micros(due - now - 1000); static const bool few = processors() <= 8; while ((now = micros()) < due) { _mm_pause(); if (few) SwitchToThread(); } }
     due = (now > due + step / 2 ? now : due) + step; if (n) even_flip(waits, due - step, step); else { even_good = false; even_late = ~0u; }

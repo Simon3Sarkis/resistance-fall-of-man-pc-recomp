@@ -1,5 +1,5 @@
 {
- "version": "1.0.6",
+ "version": "1.0.7",
  "summary": "The full campaign is playable natively on Windows, Steam Deck and Linux, with a few rendering, frame-pacing and setup issues still open.",
  "areas": [
   {
@@ -16,7 +16,7 @@
      "name": "Vulkan renderer",
      "progress": 90,
      "weight": 3,
-     "text": "Draws the game up to 4K, with more detail in the distance, sharper textures and flashlight shadows on every level if you like. Open: now and then the graphics driver loses the card when a scene begins."
+     "text": "Draws the game up to 4K, with more detail in the distance, sharper textures and flashlight shadows on every level if you like. Open: now and then the graphics driver loses the card when a scene begins. Square shadows were reported and did not show on our PCs ([#27](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/27))."
     },
     {
      "name": "Campaign and matches",
@@ -34,7 +34,7 @@
      "name": "Game files setup",
      "progress": 90,
      "weight": 2,
-     "text": "One-folder setup extracts and builds your copy, can fetch RPCS3 and PS3 system software, and supports optional map packs. Open: an installation failure report ([#7](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/7))."
+     "text": "One-folder setup that knows a decrypted folder or .iso by itself, says what is missing and fetches it when you agree, and takes optional map packs. Open: an installation failure report ([#7](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/7))."
     },
     {
      "name": "Languages",
@@ -65,7 +65,7 @@
      "name": "Controllers, keyboard and mouse",
      "progress": 100,
      "weight": 2,
-     "text": "Keyboard, mouse and controllers work with modern or classic PS3 bindings, matching prompts and consistent sight aiming. Version 1.0.5 shows your own buttons on the game's CONTROLS page and adds a modern zoom and settings for sticks that turn slowly."
+     "text": "Keyboard, mouse and controllers with two modern layouts or the classic PS3 buttons, matching prompts and consistent sight aiming. Version 1.0.7 adds aiming by moving the controller (gyro), tried with a DualSense, and how far a trigger has to be pulled."
     },
     {
      "name": "Haptics",
@@ -90,7 +90,7 @@
      "name": "Frame pacing",
      "progress": 80,
      "weight": 2,
-     "text": "Version 1.0.4 fixed late frame preparation with vertical sync on a PC with power to spare, while the issue remains open ([#11](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/11))."
+     "text": "Even pictures with and without vertical sync on our PCs. Open: uneven pictures on some laptops ([#11](https://github.com/Simon3Sarkis/resistance-fall-of-man-pc-recomp/issues/11)); version 1.0.7 notes in its report what was late."
     },
     {
      "name": "Heavy scenes and Steam Deck",
@@ -158,7 +158,7 @@
      "name": "Saved games",
      "progress": 95,
      "weight": 2,
-     "text": "Saves from RPCS3 can come along on Windows, not yet on Linux."
+     "text": "Every checkpoint you reach is kept, and you can go back to it (campaign, one player). Saves from RPCS3 can come along on Windows, not yet on Linux."
     },
     {
      "name": "Problem reports",

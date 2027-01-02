@@ -6,12 +6,13 @@ namespace tmx::ui {
 struct Extra {
     struct Pack { size_t which; fs::path at, licence; uint64_t bytes; };      // which: of the packages in game.txt
     fs::path program; std::vector<Pack> packs; bool any = false; std::string message, help;      // any: something of it lies there. message: what was found, or what is missing
-    bool ok() const { return !program.empty() && !packs.empty(); }
+    bool ok() const { return !packs.empty() && (!program.empty() || game_file().extra.program_optional); }      // program_optional: the packages work with the program of the disc too
     uint64_t bytes() const { uint64_t n = 0; for (auto& p : packs) n += p.bytes; return n; }
 };
 Extra look_extra(const fs::path& where, const std::function<bool()>& stop = {}, int deep = 5);      // a folder and what lies below it, not too deep; a file means its folder. It is asked again and again while the page is open, so the last answer is kept for some seconds
 extern std::function<bool()> extra_added;                             // set by the program: an earlier setup has added it already
 std::string content_of(const fs::path& package, uint64_t* should = nullptr);      // the name in the shop, from the open head of a package; empty: this is none. should: how long it is when it is whole
+bool has_extra(const Tools&);                                         // an earlier setup has added it
 fs::path near_extra(const fs::path& home);                            // when an installed version is brought up to date nothing is searched: is something of it beside the download, or in the folder above? Empty: no
 std::string check_extra(const Extra&, setup::StepContext&);           // reads the packages against their own checksums, before anything long begins
 std::string add_extra(const Tools&, const Extra&, const fs::path& rpcs3, setup::StepContext&);      // the program into game/extra (decrypt puts it into the place of the disc's), the packages unpacked by the player's RPCS3 into the console's drive below user, the licence files too

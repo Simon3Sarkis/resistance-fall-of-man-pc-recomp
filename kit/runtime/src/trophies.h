@@ -16,6 +16,9 @@ Png picture(uint32_t number);                                         // reads i
 // A game whose console had no trophies: the port may bring a list of its own (names in our words, no pictures, each with an event for the launcher). file: the folder for the state, "OWN00001_00". Without a call there is no page, no message and no pipe
 void own_list(const std::string& file, All list);
 bool give_earlier(const std::vector<uint32_t>& numbers);      /* several that were earned earlier, quiet and written once */ bool give(uint32_t number, bool quiet = false);      // quiet: it was earned earlier (it stands in a saved game), so no message, and the launcher is told so                                           // the port has seen that it is earned (own lists, and tests). false: it was there already
+// The message, [game] trophy_messages: auto: none while the launcher shows its own (but the platinum, of which it knows nothing); on; off. Earning, the page and the launcher stay the same with each
+enum class Messages { AUTO, ON, OFF }; inline Messages messages_of(const std::string& word) { return word == "on" ? Messages::ON : word == "off" ? Messages::OFF : Messages::AUTO; }
+inline bool has_message(Messages m, bool platinum, bool launcher_shows) { return m == Messages::ON || (m == Messages::AUTO && (platinum || !launcher_shows)); } void messages_set(const std::string& word);
 uint32_t colour_of(char grade); const char* cup(char grade);          // "Gold trophy", English, for tr()
 // ---- what one game knows about its own trophies: it sets these in its `start`. All may be missing
 namespace game {

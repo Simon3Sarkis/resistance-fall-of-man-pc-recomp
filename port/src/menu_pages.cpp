@@ -5,6 +5,8 @@
 #include "hdr.h"
 #include "input.h"
 #include "menu_book.h"
+#include "checkpoints.h"
+#include "menu_gyro.h"
 #include "trophies_page.h"
 #include "font_codes.h"
 #include "new_version_menu.h"
@@ -26,6 +28,7 @@
 namespace tmx::rt::menus { void deck_rows(); }                         // runtime/linux/deck.cpp: rows that cannot be used on a Steam Deck
 #endif
 namespace tmx::rt { void pads_hands(input::Hands&); }                    // pads.cpp: what is held, for a page of ours
+namespace tmx::rt { bool map_packs_there(); extern std::atomic<bool> own_layout; }      // pack_maps.cpp, game.cpp
 namespace tmx::rt {
 namespace {
 struct Places { u32 load, push_text, push_function, rawset, to_text, toc; };      // luaL_loadbuffer, lua_pushstring, lua_pushcclosure, lua_rawset, lua_tostring; r2 of the program
@@ -267,6 +270,10 @@ me.SetupMenus = function(s, a, b, c)
         options[4] = options[3]
         options[3] = { tmx_page("name"), function(t) tmx_wanted = true return t.onMenuAVOptions(t) end }
     end
+    if tmx_page("watch") == "yes" then
+        for i, list in pairs(s.menuData) do if type(list) == "table" then for k, e in pairs(list) do tmx_page("log", "menu " .. tostring(i) .. " line " .. tostring(k) .. ": " .. (type(e) == "table" and tostring(e[1]) .. " " .. tostring(e[2]) .. " " .. tostring(e[3]) or tostring(e))) end end end
+        for k, e in pairs(s) do tmx_page("log", "updater " .. tostring(k) .. " = " .. tostring(e)) end
+    end
 end
 )lua" },
 { "SplitStagingHandler", R"lua(tmx_load("SplitStagingHandler")()
@@ -304,7 +311,7 @@ local function lines(s, five)
 end
 local function ours(s) return scene.mainMenuButtonRealm == 4 and s.listBehavior.selectedItemIndex >= 5 end
 me.onInitialize = function(s, a, b) was.initialize(s, a, b) if s.optionText and s.optionText[4] and not s.optionText[4][5] then s.optionText[4][5] = tmx_page("name") s.optionText[4][6] = tmx_page("exit") end end
-me.getNumListItems = function(s) if s.numCompsValue and s.listBehavior.rows then local ok, why = pcall(lines, s, scene.mainMenuButtonRealm == 4) if not ok then tmx_page("log", "no fifth line: " .. tostring(why)) end end return was.count(s) end
+me.getNumListItems = function(s) if s.numCompsValue and s.listBehavior.rows then local ok, why = pcall(lines, s, scene.mainMenuButtonRealm == 4) if not ok then tmx_page("log", "no fifth line: " .. tostring(why)) end end local r, n = scene.mainMenuButtonRealm, was.count(s) if (r == 1 or r == 2) and s.optionText and s.optionText[r] and tmx_page("levels") == "yes" then n = math.max(n, table.getn(s.optionText[r])) end return n end      -- Extras, all levels: LOCATION SELECT also without a saved campaign
 me.setListItemValue = function(s, i, line)
     if not line then return end
     was.value(s, i, line)
@@ -362,10 +369,10 @@ std::string own_text(u32 key) {
     log("menu: the text %X of the game was not found", key); return to;
 }
 std::atomic<u64> lobby_at, menus_at;                                    // when the page on which the players of a split screen join was seen last, and any page of the menus
-struct { int way; double since; } hold;                                 // left (-1) or right held on a row that is a number
+menus::OnePress one_press; struct { int way; double since; } hold;                                 // left (-1) or right held on a row that is a number
 std::string answer(const std::string& what, const std::string& with) {
     if (what == "lobby") { lobby_at = micros(); return ""; } if (what == "mouse") menus_at = micros();
-    if (what == "mouse") return pointer(); if (what == "watch") { static const bool w = getenv("TMX_MENU_WATCH") != nullptr; return w ? "yes" : ""; } if (what == "tap") { pads_tap(with == "back" ? PAD_CIRCLE : with == "left" ? PAD_LEFT : with == "right" ? PAD_RIGHT : PAD_CROSS, 0); return ""; }
+    if (what == "mouse") return pointer(); if (what == "levels") return tricks::on(tricks::LEVELS) ? "yes" : ""; if (what == "watch") { static const bool w = getenv("TMX_MENU_WATCH") != nullptr; return w ? "yes" : ""; } if (what == "tap") { pads_tap(with == "back" ? PAD_CIRCLE : with == "left" ? PAD_LEFT : with == "right" ? PAD_RIGHT : PAD_CROSS, 0); return ""; }
     if (what == "job") {                                              // whose job, of the console's buttons, does this button of the controller do now? "": none of them
         struct Pad { const char *name, *key, *is; }; static constexpr Pad pads[] = { { "L1", "pad_l1", "Pad L1" }, { "L2", "pad_l2", "Pad L2" }, { "L3", "pad_l3", "Pad left stick press" }, { "R1", "pad_r1", "Pad R1" }, { "R2", "pad_r2", "Pad R2" }, { "R3", "pad_r3", "Pad right stick press" }, { "Triangle", "pad_triangle", "Pad top" }, { "Circle", "pad_circle", "Pad right" }, { "Cross", "pad_cross", "Pad bottom" }, { "Square", "pad_square", "Pad left" }, { "DPadUp", "pad_up", "Pad d-pad up" }, { "DPadDown", "pad_down", "Pad d-pad down" }, { "DPadLeft", "pad_left", "Pad d-pad left" }, { "DPadRight", "pad_right", "Pad d-pad right" } };
         const auto here = std::find_if(std::begin(pads), std::end(pads), [&](const Pad& p) { return with == p.name; }); if (here == std::end(pads)) return with; const std::string mine = std::string(", ") + here->is + ",";
@@ -377,6 +384,7 @@ std::string answer(const std::string& what, const std::string& with) {
     if (what == "tick") {                                             // once a picture. These buttons mean something else here than in the game's menu, so it does not get them: circle would leave the menu at once, START would close it with changes that nobody has decided on
         static bool goes_on; const u32 hit = pads_guarded(); pads_guard(1u << PAD_CIRCLE | 1u << PAD_START | 1u << PAD_TRIANGLE | 1u << PAD_SQUARE); menus::Did d = menus::Did::NOTHING; if (with == "first") goes_on = false;
         if (photo_leaves_menu()) { goes_on = true; d = book->leave_all(); } else if (!book->capturing()) { if (hit >> PAD_START & 1) { goes_on = true; d = book->leave_all(); } else if (hit >> PAD_CIRCLE & 1) { d = book->press(menus::Press::BACK); if (!book->leaving()) goes_on = false; } else if (hit >> PAD_TRIANGLE & 1) d = book->press(menus::Press::APPLY); else if (hit >> PAD_SQUARE & 1) d = book->press(menus::Press::DEFAULTS); }
+        { const u32 h = pads_held(true); u32 k = 0; auto add = [&](u32 pads, menus::Press p) { if (h & pads) k |= 1u << (int)p; }; add(1u << PAD_UP | 1u << PAD_LEFT_Y_MINUS, menus::Press::UP); add(1u << PAD_DOWN | 1u << PAD_LEFT_Y_PLUS, menus::Press::DOWN); add(1u << PAD_LEFT | 1u << PAD_LEFT_X_MINUS, menus::Press::LEFT); add(1u << PAD_RIGHT | 1u << PAD_LEFT_X_PLUS, menus::Press::RIGHT); add(1u << PAD_CROSS, menus::Press::OK); add(1u << PAD_CIRCLE, menus::Press::BACK); one_press.look(k); }
         // Left or right held on a number: quickly on, the game's own repeat comes about once a second
         { const u32 h = book->on_number() ? pads_held(true) : 0; const bool l = h & (1u << PAD_LEFT | 1u << PAD_LEFT_X_MINUS), r = h & (1u << PAD_RIGHT | 1u << PAD_LEFT_X_PLUS); const double t = seconds(); static double next; if (l == r) hold.way = 0; else if (const int w = l ? -1 : 1; w != hold.way) hold = { w, t }, next = t + 0.35; else if (t >= next && d == menus::Did::NOTHING) { next = t + 0.06; d = book->press(l ? menus::Press::LEFT : menus::Press::RIGHT); } }
         const bool told = book->tick(seconds()); if (told && !book->depth()) d = menus::Did::LEFT; else fresh_view |= told || d != menus::Did::NOTHING; if (gone) { if (pads_held(true) >> PAD_CROSS & 1 && seconds() < gone_at + 3) return ""; gone = false; d = menus::Did::LEFT; }      /* the game does not listen to circle while the button that answered is still down */
@@ -385,8 +393,9 @@ std::string answer(const std::string& what, const std::string& with) {
     }
     if (what == "point") { book->point(shown.line(k)); shown.fit(book->view(), kRows); return ""; }
     if (what == "press") {
+        if (static const bool say = getenv("TMX_PAGE_SAY") != nullptr; say) log("page: %s, held %X", with.c_str(), pads_held(true));
         const menus::Press p = with == "up" ? menus::Press::UP : with == "down" ? menus::Press::DOWN : with == "left" ? menus::Press::LEFT : with == "right" ? menus::Press::RIGHT : with == "ok" ? menus::Press::OK : with == "back" ? menus::Press::BACK : with == "apply" ? menus::Press::APPLY : menus::Press::DEFAULTS;
-        const menus::Did d = book->capturing() || (hold.way && seconds() - hold.since > 0.3 && (p == menus::Press::LEFT || p == menus::Press::RIGHT)) ? menus::Did::NOTHING : book->press(p); if (d == menus::Did::OPENED || d == menus::Did::WENT_BACK) shown.first = 0; if (d == menus::Did::LEFT) { gone = true; gone_at = seconds(); return "nothing"; } shown.fit(book->view(), kRows); return d == menus::Did::NOTHING ? "nothing" : "done";      // the next tick closes the page
+        const menus::Did d = book->capturing() || (hold.way && seconds() - hold.since > 0.3 && (p == menus::Press::LEFT || p == menus::Press::RIGHT)) ? menus::Did::NOTHING : !one_press.take(p, seconds()) ? menus::Did::NOTHING : book->press(p); if (d == menus::Did::OPENED || d == menus::Did::WENT_BACK) shown.first = 0; if (d == menus::Did::LEFT) { gone = true; gone_at = seconds(); return "nothing"; } shown.fit(book->view(), kRows); return d == menus::Did::NOTHING ? "nothing" : "done";      // the next tick closes the page
     }
     const menus::View& v = book->view(); if (what == "places") return std::to_string(shown.places); if (what == "focus") return std::to_string(shown.place(v.focus) + 1); if (what == "title") return loud(v.title); if (what == "more") return shown.above() && shown.below() ? "^ v" : shown.above() ? "^" : shown.below() ? "v" : "";
     if (what == "see") return program_now().name != "menu" && (loud(v.title) == loud(menus::tr("Colour")) || loud(v.title) == "COLOUR" || (!v.lines.empty() && !v.lines[(size_t)v.focus].label.compare(0, 3, "HDR"))) ? "yes" : "";
@@ -399,6 +408,20 @@ u64 script_page(Ppu& c, u8* m) {                                      // tmx_pag
 // The field radio in a match of the multiplayer part (START): four buttons, and a list on its screen. It is no page with scripts but the program's own, so it gets the pointer from here. What was seen (26 December 2026, facts/mp_pages.py, a picture of every state):
 // 10395120 points to it; +36C the button (MUTE, CHANGE SQUAD, CONTROLS, QUIT), +370 the line of the list, +378 is 1 while the list has the choice, +3D4 and +3DC are 0 while the radio is up and 2 when not. The list shows five lines and keeps the chosen one in the third as long as it can
 // 10395120 is what the match shows now, whatever that is: only when it is the one kept at 103E147C, of the class 100B7570, with the two numbers that it gets when it is opened first (+368 = 8, +388 = 5), it is this menu (a reviewer; the others are smaller, the same places lie outside of them)
+// SYSTEM, MAP PACKS: whether they are there, and the way to the setup, which takes them also after the game was installed (a player found neither, issue 18)
+void map_packs_into(menus::Outside& o) {
+#ifdef _WIN32
+    const bool can = pc::can_set_up(); if (can) o.setup_again = [] { pc::setup_again(); }; const char* const how = can ? "Four more maps for multiplayer, if you have the packs. This opens the setup; choose the folder with them there, the game stays installed." : "Four more maps for multiplayer, if you have the packs. Your launcher opens the setup for them.";
+#else
+    const bool can = false; const char* const how = "Four more maps for multiplayer, if you have the packs. Start setup.sh again and choose the folder with them, the game stays installed.";
+#endif
+    auto sys = o.more_on_system; o.more_on_system = [sys, can, how] { auto v = sys ? sys() : std::vector<menus::MoreLine>(); v.push_back({ "packs:go", "MAP PACKS", menus::tr(map_packs_there() ? "Installed" : "Not installed"), !can, menus::tr(map_packs_there() ? "Four more maps for multiplayer." : how) }); return v; };
+    auto ok = o.more_ok; o.more_ok = [ok](const std::string& id) { return id == "packs:go" ? std::string("$") : ok ? ok(id) : std::string(); };      // $: asks, then the setup
+}
+// CONTROLS, below the button layout: the game has ready layouts of its own, which lie below ours. With another one than Default every name on our page of buttons is wrong (a player's zoom threw a grenade, 30 December 2026)
+void own_layout_into(menus::Outside& o) {
+    auto was = o.more_after; o.more_after = [was](const std::string& key) { auto v = was ? was(key) : std::vector<menus::MoreLine>(); if (key == "button_layout" && own_layout.load()) v.push_back({ "own:layout", "The game's own layout", menus::tr("Not Default"), true, menus::tr("On the game's own page (pause, CONTROLS) another layout than Default is chosen, and the names of the buttons here fit only Default. As soon as you change a button here, this page counts again.") }); return v; };
+}
 struct Moved { u32 disc, updated; operator u32() const { return extra_runs ? updated : disc; } };      // a place in the menus' program: of the disc's version, and of the one that came with the map packs
 constexpr Moved kRadio{ 0x10395120, 0x10399AA0 }, kRadioLarge{ 0x103E147C, 0x103E829C }, kRadioKind{ 0x100B7570, 0x100BA240 }, kRadioUp{ 0x3D4, 0x5E4 }, kRadioThere{ 0x3DC, 0x5EC }; constexpr u32 RADIO_BUTTONS = 4, RADIO_ROWS = 5; std::atomic<u64> radio_seen;
 struct { int button = -1, line = -1, tries = 0, from = 0; bool press = false; u32 moves = 0, clicks = 0; bool any = false; u64 next = 0; } aim_;
@@ -475,7 +498,7 @@ void book_start() {
     pc::grey("notify_updates", [] { return std::string(tmx::newer::has_page() ? "" : "This test version has no public page yet, so there is nothing to ask."); });
     for (const char* k : { "hdr_peak", "hdr_scene", "hdr_menus", "hdr_black", "hdr_look" }) pc::grey(k, [] { return std::string(pc::value("hdr") == "0" ? "HDR is off." : ""); });
     o.quit = [] { pc::quit(); }; o.exit_line = "EXIT TO DESKTOP"; o.exit_lost = "Do you want to go back to the desktop? What you did since the last checkpoint is lost.";      // the game has no way to the desktop: a console has none (the person the port is for, 26 December 2026)
-    o.restart = [] { pc::restart(); }; o.text_lines = 7; o.capitals = o.several_programs = true; menus::upscale_into(o); menus::trophies_into(o); menus::updates_into(o);
+    o.restart = [] { pc::restart(); }; o.text_lines = 7; o.capitals = o.several_programs = true; menus::upscale_into(o); menus::trophies_into(o); checkpoints::into(o); menus::gyro_into(o); menus::updates_into(o); map_packs_into(o); own_layout_into(o);
 #ifndef _WIN32
     menus::deck_rows();
 #endif

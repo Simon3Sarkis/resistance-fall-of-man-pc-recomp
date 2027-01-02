@@ -20,6 +20,7 @@ def usable(p):                                                         # why the
     while not q.exists(): q = q.parent
     _m, kind, opt = mount_of(q)
     if not q.is_dir(): return _('This is a file, not a folder.')
+    if ':' in str(p) and not (Path(p) / 'files.json').is_file(): return _('The name of the folder has a colon (:) in it. Programs cannot load their parts from there. Choose another one.')      # LD_LIBRARY_PATH and its like are cut at it
     if not os.access(q, os.W_OK): return _('This folder cannot be written to.')
     if 'noexec' in opt or kind in ('vfat', 'exfat', 'ntfs', 'ntfs3', 'fuseblk', 'msdos'): return _('Programs cannot be started from this drive ({k}). Use the device itself, or an SD card that the Steam Deck has formatted.', k=kind)
     return ''
@@ -67,6 +68,7 @@ class Desk:
             if q in seen or not self.installed_at(d) or not ((d / 'files.json').is_file() or whose.unfinished(d)): continue
             seen.add(q); r.append(d)
         return r
+    def finished(self): return [d.resolve() for d in self.found() if whose.whose(d, self.g) == whose.OURS and all((d / n).is_file() for n in ('files.json', 'start.sh', self.g.PROGRAM))]      # those that can be played, for play.sh
     def place(self, base):                                             # base/NAME, or NAME-2 if something else has that name
         d = Path(base) / self.g.FOLDER; n = 2
         while d.exists() and (not d.is_dir() or others_things(d, self.g)): d = Path(base) / f'{self.g.FOLDER}-{n}'; n += 1

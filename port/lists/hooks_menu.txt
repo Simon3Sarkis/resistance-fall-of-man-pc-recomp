@@ -15,3 +15,11 @@ E1B3C ; the same in the menu: speakers() [D37B0]
 51ECDC ; an effect of the game begins to play: src/sounds_felt.cpp [5210AC]
 51ED58 ; it is let go [521128]
 51EDC4 ; it stops [521194]
+2E4668 ; the same in the menu: src/push.cpp
+3129B8 ; the name of a level: src/pack_maps.cpp (map packs with the program of the disc)
+312CA0 ; the same with the number of players
+26D1E8 ; the record of an option by its number: src/pack_maps.cpp
+403E40 ; the length of an object by its class: src/pack_maps.cpp
+40597C ; the kind of an object by its class: src/pack_maps.cpp
+41BDEC ; the functions of a class: src/pack_maps.cpp
+2DB6E8 ; what a player's state asks before he is moved: the lifts of the map packs, src/pack_maps.cpp

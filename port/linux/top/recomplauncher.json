@@ -706,6 +706,124 @@
    }
   },
   {
+   "id": "hud_size",
+   "label": "HUD size",
+   "help": "Health, ammunition, radar and score. For one player.",
+   "group": "Display",
+   "choices": [
+    {
+     "label": "50%",
+     "set": {
+      "picture/hud_size": "0.5"
+     }
+    },
+    {
+     "label": "60%",
+     "set": {
+      "picture/hud_size": "0.6"
+     }
+    },
+    {
+     "label": "70%",
+     "set": {
+      "picture/hud_size": "0.7"
+     }
+    },
+    {
+     "label": "80%",
+     "set": {
+      "picture/hud_size": "0.8"
+     }
+    },
+    {
+     "label": "90%",
+     "set": {
+      "picture/hud_size": "0.9"
+     }
+    },
+    {
+     "label": "100% (original)",
+     "set": {
+      "picture/hud_size": "1"
+     }
+    },
+    {
+     "label": "110%",
+     "set": {
+      "picture/hud_size": "1.1"
+     }
+    },
+    {
+     "label": "120%",
+     "set": {
+      "picture/hud_size": "1.2"
+     }
+    },
+    {
+     "label": "130%",
+     "set": {
+      "picture/hud_size": "1.3"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/hud_size": "1"
+   }
+  },
+  {
+   "id": "crosshair_size",
+   "label": "Crosshair size",
+   "help": "The sign in the middle of the picture. For one player.",
+   "group": "Display",
+   "choices": [
+    {
+     "label": "25%",
+     "set": {
+      "picture/crosshair_size": "0.25"
+     }
+    },
+    {
+     "label": "50%",
+     "set": {
+      "picture/crosshair_size": "0.5"
+     }
+    },
+    {
+     "label": "75%",
+     "set": {
+      "picture/crosshair_size": "0.75"
+     }
+    },
+    {
+     "label": "100% (original)",
+     "set": {
+      "picture/crosshair_size": "1"
+     }
+    },
+    {
+     "label": "125%",
+     "set": {
+      "picture/crosshair_size": "1.25"
+     }
+    },
+    {
+     "label": "150%",
+     "set": {
+      "picture/crosshair_size": "1.5"
+     }
+    },
+    {
+     "label": "200%",
+     "set": {
+      "picture/crosshair_size": "2"
+     }
+    }
+   ],
+   "defaults": {
+    "picture/crosshair_size": "1"
+   }
+  },
+  {
    "id": "hdr",
    "label": "HDR",
    "help": "Fire, sparks and sunlit walls brighter than white, as the game works them out. For a display with HDR.",
@@ -1323,6 +1441,35 @@
    ],
    "defaults": {
     "game/skip_films": "0"
+   }
+  },
+  {
+   "id": "trophy_messages",
+   "label": "Skill point messages",
+   "help": "The message when you earn a skill point. They count all the same.",
+   "group": "Display",
+   "choices": [
+    {
+     "label": "Automatic",
+     "set": {
+      "game/trophy_messages": "auto"
+     }
+    },
+    {
+     "label": "On",
+     "set": {
+      "game/trophy_messages": "on"
+     }
+    },
+    {
+     "label": "Off",
+     "set": {
+      "game/trophy_messages": "off"
+     }
+    }
+   ],
+   "defaults": {
+    "game/trophy_messages": "auto"
    }
   },
   {
@@ -2828,6 +2975,12 @@
      "set": {
       "picture/button_layout": "modern"
      }
+    },
+    {
+     "label": "Modern 2",
+     "set": {
+      "picture/button_layout": "modern2"
+     }
     }
    ],
    "defaults": {
@@ -2952,7 +3105,7 @@
   },
   {
    "id": "haptics",
-   "label": "Haptics",
+   "label": "Vibration (haptics)",
    "help": "Shots, hits, explosions, steps and engines in your hands. The PlayStation 3 game had none of it.",
    "group": "Controls",
    "choices": [
@@ -2975,14 +3128,32 @@
   },
   {
    "id": "haptics_strength",
-   "label": "Haptics strength",
-   "help": "",
+   "label": "Vibration strength",
+   "help": "How strongly the haptics shake. Softer for controllers with plain motors, like those of an Xbox.",
    "group": "Controls",
    "choices": [
     {
-     "label": "25%",
+     "label": "10%",
      "set": {
-      "game/haptics_strength": "25"
+      "game/haptics_strength": "10"
+     }
+    },
+    {
+     "label": "20%",
+     "set": {
+      "game/haptics_strength": "20"
+     }
+    },
+    {
+     "label": "30%",
+     "set": {
+      "game/haptics_strength": "30"
+     }
+    },
+    {
+     "label": "40%",
+     "set": {
+      "game/haptics_strength": "40"
      }
     },
     {
@@ -2992,21 +3163,57 @@
      }
     },
     {
-     "label": "75%",
+     "label": "60%",
      "set": {
-      "game/haptics_strength": "75"
+      "game/haptics_strength": "60"
      }
     },
     {
-     "label": "100%",
+     "label": "70%",
+     "set": {
+      "game/haptics_strength": "70"
+     }
+    },
+    {
+     "label": "80%",
+     "set": {
+      "game/haptics_strength": "80"
+     }
+    },
+    {
+     "label": "90%",
+     "set": {
+      "game/haptics_strength": "90"
+     }
+    },
+    {
+     "label": "100% (original)",
      "set": {
       "game/haptics_strength": "100"
      }
     },
     {
-     "label": "125%",
+     "label": "110%",
      "set": {
-      "game/haptics_strength": "125"
+      "game/haptics_strength": "110"
+     }
+    },
+    {
+     "label": "120%",
+     "set": {
+      "game/haptics_strength": "120"
+     }
+    },
+    {
+     "label": "130%",
+     "set": {
+      "game/haptics_strength": "130"
+     }
+    },
+    {
+     "label": "140%",
+     "set": {
+      "game/haptics_strength": "140"
      }
     },
     {
@@ -3261,6 +3468,59 @@
    }
   },
   {
+   "id": "trigger_point",
+   "label": "Trigger point",
+   "help": "How far a trigger is pulled before it counts.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "At the first touch",
+     "set": {
+      "controls/trigger_zone": "4"
+     }
+    },
+    {
+     "label": "Early (default)",
+     "set": {
+      "controls/trigger_zone": "12"
+     }
+    },
+    {
+     "label": "20%",
+     "set": {
+      "controls/trigger_zone": "20"
+     }
+    },
+    {
+     "label": "30%",
+     "set": {
+      "controls/trigger_zone": "30"
+     }
+    },
+    {
+     "label": "40%",
+     "set": {
+      "controls/trigger_zone": "40"
+     }
+    },
+    {
+     "label": "50%",
+     "set": {
+      "controls/trigger_zone": "50"
+     }
+    },
+    {
+     "label": "60%",
+     "set": {
+      "controls/trigger_zone": "60"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/trigger_zone": "12"
+   }
+  },
+  {
    "id": "stick_pace",
    "label": "Stick sensitivity",
    "help": "How fast the right stick turns the view.",
@@ -3365,6 +3625,334 @@
    ],
    "defaults": {
     "game/stick_speed": "0"
+   }
+  },
+  {
+   "id": "gyro",
+   "label": "Gyro aiming",
+   "help": "Aims by turning the controller. For those with motion sensors: DualSense, DualShock 4, Switch Pro, 8BitDo and others.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "controls/gyro": "off"
+     }
+    },
+    {
+     "label": "Only while aiming",
+     "set": {
+      "controls/gyro": "aiming"
+     }
+    },
+    {
+     "label": "While a button is held",
+     "set": {
+      "controls/gyro": "button"
+     }
+    },
+    {
+     "label": "Walking and aiming",
+     "set": {
+      "controls/gyro": "always"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro": "off"
+   }
+  },
+  {
+   "id": "gyro_speed",
+   "label": "Gyro sensitivity",
+   "help": "How far the view turns with the controller.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "0.5",
+     "set": {
+      "controls/gyro_speed": "0.5"
+     }
+    },
+    {
+     "label": "1",
+     "set": {
+      "controls/gyro_speed": "1"
+     }
+    },
+    {
+     "label": "1.5",
+     "set": {
+      "controls/gyro_speed": "1.5"
+     }
+    },
+    {
+     "label": "2",
+     "set": {
+      "controls/gyro_speed": "2"
+     }
+    },
+    {
+     "label": "2.5",
+     "set": {
+      "controls/gyro_speed": "2.5"
+     }
+    },
+    {
+     "label": "3",
+     "set": {
+      "controls/gyro_speed": "3"
+     }
+    },
+    {
+     "label": "3.5",
+     "set": {
+      "controls/gyro_speed": "3.5"
+     }
+    },
+    {
+     "label": "4",
+     "set": {
+      "controls/gyro_speed": "4"
+     }
+    },
+    {
+     "label": "5",
+     "set": {
+      "controls/gyro_speed": "5"
+     }
+    },
+    {
+     "label": "6",
+     "set": {
+      "controls/gyro_speed": "6"
+     }
+    },
+    {
+     "label": "8",
+     "set": {
+      "controls/gyro_speed": "8"
+     }
+    },
+    {
+     "label": "10",
+     "set": {
+      "controls/gyro_speed": "10"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_speed": "2.5"
+   }
+  },
+  {
+   "id": "gyro_up",
+   "label": "Gyro up and down",
+   "help": "Part of the gyro sensitivity.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "25%",
+     "set": {
+      "controls/gyro_up": "25"
+     }
+    },
+    {
+     "label": "50%",
+     "set": {
+      "controls/gyro_up": "50"
+     }
+    },
+    {
+     "label": "75%",
+     "set": {
+      "controls/gyro_up": "75"
+     }
+    },
+    {
+     "label": "100%",
+     "set": {
+      "controls/gyro_up": "100"
+     }
+    },
+    {
+     "label": "125%",
+     "set": {
+      "controls/gyro_up": "125"
+     }
+    },
+    {
+     "label": "150%",
+     "set": {
+      "controls/gyro_up": "150"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_up": "100"
+   }
+  },
+  {
+   "id": "gyro_invert",
+   "label": "Gyro reversed",
+   "help": "Which way the view goes when you turn the controller.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "No",
+     "set": {
+      "controls/gyro_invert": "none"
+     }
+    },
+    {
+     "label": "Sideways",
+     "set": {
+      "controls/gyro_invert": "sideways"
+     }
+    },
+    {
+     "label": "Up and down",
+     "set": {
+      "controls/gyro_invert": "up and down"
+     }
+    },
+    {
+     "label": "Both",
+     "set": {
+      "controls/gyro_invert": "both"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_invert": "none"
+   }
+  },
+  {
+   "id": "gyro_space",
+   "label": "Gyro turning",
+   "help": "How you turn the controller to look left and right.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "Turn or tilt",
+     "set": {
+      "controls/gyro_space": "player"
+     }
+    },
+    {
+     "label": "Turn, level with the room",
+     "set": {
+      "controls/gyro_space": "world"
+     }
+    },
+    {
+     "label": "Turn only",
+     "set": {
+      "controls/gyro_space": "yaw"
+     }
+    },
+    {
+     "label": "Tilt only",
+     "set": {
+      "controls/gyro_space": "roll"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_space": "player"
+   }
+  },
+  {
+   "id": "gyro_steady",
+   "label": "Gyro steady hand",
+   "help": "Makes the trembling of the hands smaller. Nothing is delayed.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "controls/gyro_steady": "0"
+     }
+    },
+    {
+     "label": "A little",
+     "set": {
+      "controls/gyro_steady": "0.3"
+     }
+    },
+    {
+     "label": "Medium",
+     "set": {
+      "controls/gyro_steady": "1"
+     }
+    },
+    {
+     "label": "Strong",
+     "set": {
+      "controls/gyro_steady": "2"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_steady": "0.3"
+   }
+  },
+  {
+   "id": "gyro_smooth",
+   "label": "Gyro smoothing",
+   "help": "Makes small, slow movements softer and a little later. A quick turn is not delayed.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "Off",
+     "set": {
+      "controls/gyro_smooth": "0"
+     }
+    },
+    {
+     "label": "A little",
+     "set": {
+      "controls/gyro_smooth": "30"
+     }
+    },
+    {
+     "label": "Medium",
+     "set": {
+      "controls/gyro_smooth": "60"
+     }
+    },
+    {
+     "label": "Strong",
+     "set": {
+      "controls/gyro_smooth": "120"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_smooth": "0"
+   }
+  },
+  {
+   "id": "gyro_rest",
+   "label": "Gyro calibration",
+   "help": "So that the view does not creep while the controller lies still.",
+   "group": "Controls",
+   "choices": [
+    {
+     "label": "By itself",
+     "set": {
+      "controls/gyro_rest": "auto"
+     }
+    },
+    {
+     "label": "By hand",
+     "set": {
+      "controls/gyro_rest": "hand"
+     }
+    }
+   ],
+   "defaults": {
+    "controls/gyro_rest": "auto"
    }
   },
   {

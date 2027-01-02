@@ -4,6 +4,7 @@
 #define NOMINMAX
 #include "input.h"
 #include "input_double.h"
+#include "input_gyro.h"
 #include "input_leader.h"
 #include "input_teach.h"
 #include <array>
@@ -25,7 +26,7 @@ struct Slot {                                                         // a contr
     uint8_t value[PAD_CODES]{}, peak[PAD_CODES]{}, seen[PAD_CODES]{}; int16_t axis[4]{}; // peak: the highest it went up to since the last look (not what was held and let go: the gap of a double tap would be a look shorter); seen: the same for hands(), which has looks of its own; axis: left x, left y, right x, right y
     float accel[3]{}, gyro[3]{}; bool motion_seen = false, flick = false; double flick_at = -9;
     uint8_t small = 0, large = 0; uint32_t rgb = 0xFFFFFFFF; bool fresh = true;   // wanted by the game; fresh: the thread has to send it
-    double used_at = -99; int twin_of = -1;
+    double used_at = -99; int twin_of = -1; Gyro turning; uint64_t gyro_at = 0;      // gyro_at: when its sensor spoke last, by its own clock
 };
 constexpr int SLOTS = 8;
 extern Slot slots[SLOTS];
@@ -35,12 +36,12 @@ extern KeyState keys;
 struct Config {                                                       // the options in the form they are used in
     int pictures = -1, keyboard_port = 0; bool keyboard_shares = true, background = false;
     int rumble = 100, trigger_motors = 0, adaptive = 0, haptics = 0, haptics_strength = 100, light = -1, dead_zone = 0, stick_edge = 0, trigger_zone = 12; bool direct_sticks = false, nintendo_labels = false, swap_sticks = false, menu_fixed = true, motion = true, pressure = true; int ps3_driver = 2, poll = 4;
-    int mouse_car = 1, mouse_menu = 1, steer_ramp = 100; float mouse_speed = 100, mouse_zoom = 100; bool invert_y = false;
+    int mouse_car = 1, mouse_menu = 1, steer_ramp = 100; float mouse_speed = 100, mouse_zoom = 100; bool invert_y = false; int gyro = 0, gyro_up = 100, gyro_space = 0, gyro_invert = 0, gyro_rest = 0, gyro_smooth = 0; float gyro_speed = 2.5f, gyro_steady = .3f;
     std::vector<int> key[TARGETS], pad[TARGETS];
 };
 extern Config config; extern uint32_t config_version;
 const std::vector<int>& pad_keys(int target, bool menu);             // the controller buttons for it: in menus the standard ones, whatever the player has changed for the game (option menu_buttons)
-void config_init(); extern const OwnKey* own; bool used_here(int target);   // own: the game's own keys, else null; used_here: this action exists in this game
+void config_init(); extern const OwnKey* own; bool used_here(int target); extern float gyro_counts; bool gyro_counts_now(const Slot& s, double t);      /* the view goes by this controller's turning now (with the lock held) */   // own: the game's own keys, else null; used_here: this action exists in this game
 
 void leads(int slot, double t); extern Leader leader;                 // with the lock held
 extern Teaching lesson; extern bool lesson_skips;                      // teach(): a copy for everybody; the right arrow was pressed

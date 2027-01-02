@@ -1,4 +1,4 @@
-My Game - PC version 1.0.6
+My Game - PC version 1.0.7
 ==========================================
 
 The PlayStation 3 game My Game (2006) as a PC program. It is made on your PC, once, from your own copy
@@ -11,8 +11,8 @@ What is in it
   and 32:9, field of view, HDR.
 - Keyboard and mouse, and controllers, with the right signs on the screen. Buttons and keys can be changed. Aiming through a
   sight feels the same as without one ("Zoom sensitivity").
-- Haptics, made of the game's own sounds; the PlayStation 3 game had no vibration at all. PC SETTINGS, CONTROLS: "Haptics",
-  "Haptics strength", "Adaptive triggers" (DualSense). Finest with a DualSense on its cable, a Switch Pro or Joy-Cons.
+- Vibration (haptics), made of the game's own sounds; the PlayStation 3 game had no vibration at all. PC SETTINGS, CONTROLS:
+  "Vibration (haptics)", "Vibration strength", "Adaptive triggers" (DualSense). Finest with a DualSense on its cable, a Switch Pro or Joy-Cons.
 - The 44 skill points of the game count as achievements: a message when you earn one, a list in PC SETTINGS, SKILL POINTS.
 - Upscaling: FSR 3 is built in. DLSS, FSR 4 (Beta) and XeSS are downloaded from their makers when you want them: PC SETTINGS,
   GRAPHICS, UPSCALING DOWNLOADS.
@@ -26,8 +26,6 @@ What is known
 - Long stairs are climbed a little faster at high frame rates (2.3 instead of 2.8 seconds).
 - Not there: play over the internet.
 - Matches and split screen have been tried much less than the campaign.
-- The page CONTROLS in the game still shows the controller of the PS3 with its original buttons. The real ones:
-  Configuration, KEYS and BUTTONS.
 - Split screen stays 16:9, and there is no pointer in the menu of a match: a swipe of the mouse chooses.
 - FSR 4 has not run on a real Radeon yet. HDR was only measured, not seen on an HDR display.
 - Tried on Windows 11 with a GeForce RTX 4090, and on a Steam Deck. Radeon, Intel and older PCs are news to us.
@@ -47,16 +45,16 @@ Installing
 1. Put everything into one folder, in any order. Folders inside it are fine.
      Needed     this download, unpacked (right click, Extract All)
      Needed     your copy of the game, European (BCES00001) or USA (BCUS98107): a decrypted .iso, or a folder with PS3_GAME
-     Needed     RPCS3, as it is downloaded from rpcs3.net (.7z) or as a folder. It decrypts the game on your PC, once.
-                This program has no keys
-     Needed     the PS3 system software from playstation.com (PS3UPDAT.PUP), if your RPCS3 does not have it yet.
-                Tested with 4.92; 4.93 has the same library
-     Optional   the map packs, all three things, wherever they lie in the folder: the packs for the European disc (.pkg,
-                one or both), their licence files (.rap), and the updated EBOOT of the disc version (.elf, decrypted)
+     Optional   the map packs, wherever they lie in the folder: the packs for the European disc (.pkg, one or both)
+                and their licence files (.rap). Nothing else is needed for them
+   You need not look for anything more. The setup sees by itself what in your copy is decrypted already. What is still
+   locked is opened by RPCS3 on your PC, once (this program has no keys), together with the PS3 system software. Most
+   copies need both, a decrypted .iso too. What of it is not there is downloaded from their makers when you press INSTALL:
+   the setup says before what it is and how large. If you have them already, put them into the folder (RPCS3 as .7z or as
+   a folder; PS3UPDAT.PUP, tested with 4.92, 4.93 has the same library).
    There is no update to bring: this port is made from the game as it is on the disc, version 1.00.
 2. Start "My Game.exe". It looks through the folder by itself and shows what it found and what is missing.
-   "Get what is missing" downloads RPCS3 and the system software from their makers. Only when you press it. The game is
-   never downloaded.
+   The game itself is never downloaded.
 3. Press INSTALL. It takes some minutes, can be stopped, and goes on from there. Then the game starts.
 
 What your PC needs
@@ -75,7 +73,7 @@ Playing
   work by themselves; what you used last leads, and the game shows its buttons.
 - Controllers: R2 fires, L2 aims as long as you hold it, R3 strikes, L3 crouches (press again to stand up), R1 chooses a
   weapon, L1 second fire, triangle uses, circle throws a grenade. PC SETTINGS, CONTROLS, "Button layout: Original" brings
-  the buttons of the PS3 back. Who had version 1.0.1 or older keeps the old buttons until they choose "Modern" there.
+  the buttons of the PS3 back; "Modern 2" has crouch on circle, second fire on R1 and grenades on L1. Who had version 1.0.1 or older keeps the old buttons until they choose "Modern" there.
 - F3 opens the photo mode while you play: the game stands still, the camera is free. Pictures go into your folder Pictures,
   "My Game".
 - F2 shows the frame rate: first as one small line in the game's own letters
@@ -91,6 +89,7 @@ Good to know
 - Something is damaged? The game says so and offers Repair. The setup again: hold Shift while the game starts.
 - To remove it: delete its folder (normally %LOCALAPPDATA%\Programs\My Game) and the shortcuts.
   Your saved games are in recompdata\user there. There are no registry entries.
+- Back to an earlier checkpoint: PC SETTINGS, CHECKPOINTS. The game starts again, and "Continue game" goes on there.
 - Copies of your saved games are in recompdata\user\older saves. To go back: close the game and copy the folders of the time you
   want into recompdata\user.
 - Saved games in RPCS3, or in the folder of an earlier test version, are offered at the first start; they are copied.
@@ -101,7 +100,7 @@ Good to know
 
 For those who like the command line
 - --prepare --folder "D:\Games\Resistance" does all of it without a window. --game, --decrypt and --system name single
-  things, --data the place for what is made, --download is the button "Get what is missing". --repair looks at all files.
+  things, --data the place for what is made, --download gets RPCS3 and the system software if they are missing. --repair looks at all files.
   A folder with decrypted files (EBOOT.elf, game.elf, libsre.prx) can take the place of RPCS3.
 - With an empty file portable.txt beside the program it installs right where it is.
 

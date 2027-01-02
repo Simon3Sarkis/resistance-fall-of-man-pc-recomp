@@ -63,12 +63,13 @@ contheone tested nearly every version, played the whole campaign, and found many
 | **Picture** | up to 4K, any frame rate up to 240, 16:9 to 32:9, HDR (Windows), colours |
 | **Upscaling** | FSR 3 built in; DLSS as a download from NVIDIA; FSR 4 (Beta) and XeSS the same way (these two on Windows only) |
 | **Field of view** | up to 120 degrees, the weapon has its own if you like |
-| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without; the zoom as on the console or closer to newer games; settings for sticks that turn slowly |
+| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; modern buttons (R2 fires, hold L2 to aim) or those of the PS3; aiming through a sight feels the same as without; the zoom as on the console or closer to newer games; settings for sticks that turn slowly; aiming by moving the controller (gyro), off at first |
 | **Haptics** | the PS3 game had no vibration at all: here shots, hits and explosions are felt, made from the game's own sounds |
 | **Sound** | stereo, 5.1 or 7.1, the game's own mix |
+| **Checkpoints** | go back to any checkpoint you reached (campaign, one player) |
 | **Extras** | off at first: any level, all weapons, no end of ammunition, no damage; with a save of its own |
 | **Photo mode** | F3: the game stands still, the camera flies anywhere |
-| **Map packs** | optional, if you have the packs, their licence files and the updated EBOOT: Westmoreland, Camborne, Bracknell and Axbridge |
+| **Map packs** | optional, for the European disc, if you have the packs and their licence files: Westmoreland, Camborne, Bracknell and Axbridge |
 | **Saved games** | yours from RPCS3 can come along (Windows) |
 | **Updates** | "Check for updates" in the game shows what is new and installs it |
 
@@ -89,7 +90,7 @@ All of it is in the game's own menu, under OPTIONS, PC SETTINGS:
 ## Install
 
 1. Take the newest version from [Releases](../../releases/latest) and unpack it.
-2. Put your copy of the game, RPCS3 and the PlayStation 3 system software into the same folder. The setup can fetch the last two from their makers.
+2. Put your copy of the game, a decrypted folder or .iso, into the same folder. If something is still locked or missing, the setup says so and fetches what it needs (RPCS3, the PlayStation 3 system software) from its makers when you agree.
 3. Start `Resistance Fall of Man.exe` and press INSTALL. It takes a few minutes, once.
 
 A guide with pictures lies in the download:
@@ -98,7 +99,7 @@ A guide with pictures lies in the download:
 
 **Your PC:** Windows 10 or 11 (64 bit), or Linux with glibc 2.38 or newer (SteamOS 3.7, Ubuntu 24.04, Fedora 39, Debian 13). A processor with AVX2 (Intel from 2013, AMD from 2015), 8 GB of memory, a graphics card with Vulkan 1.3. 21 GB of free space for an .iso, 3 GB if your copy is a folder.
 
-**Map packs:** put your packs (`.pkg`), their licence files (`.rap`) and the updated EBOOT (`.elf`) into the same folder. The setup has an optional row for them, now or later.
+**Map packs:** put your packs (`.pkg`) and their licence files (`.rap`) into the same folder. The setup has an optional row for them, now or later.
 
 <img src="docs/divider.svg" alt="" width="100%">
 
@@ -113,6 +114,7 @@ There is a native version with a setup of its own, `Resistance-Fall-of-Man-...-L
 ## Known problems
 
 - On the PC it was made on, the graphics driver has now and then lost the card when a scene begins. It is rare and we have not found the reason. The game says so and ends; please send a report if you see it.
+- Uneven pictures with vertical sync on some laptops ([#11](../../issues/11)) and square shadows ([#27](../../issues/27)) were reported and did not show on our PCs. If you see one of them, please send a report made with 1.0.7.
 - Long stairs are climbed a little faster above 30 FPS.
 - Matches and split screen have been tried much less than the campaign.
 - FSR 4 has not been tried on a real Radeon yet, and most tests ran on one PC and one Steam Deck.
